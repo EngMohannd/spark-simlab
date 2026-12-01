@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" class="dark">
 <head>
-<script>(function(){try{var V='3.6.10',u=JSON.parse(localStorage.getItem('spark_upd')||'null'),hm=/[#&]upd=([0-9.]+)/.exec(location.hash);if(hm&&(!u||u.v!==hm[1]))u={v:hm[1],tries:0};if(!u||!u.v)return;
+<script>(function(){try{var V='3.7.0',u=JSON.parse(localStorage.getItem('spark_upd')||'null'),hm=/[#&]upd=([0-9.]+)/.exec(location.hash);if(hm&&(!u||u.v!==hm[1]))u={v:hm[1],tries:0};if(!u||!u.v)return;
 var c=function(a,b){a=a.split('.');b=b.split('.');for(var i=0;i<3;i++){var d=(+a[i]||0)-(+b[i]||0);if(d)return d}return 0};
 if(c(u.v,V)<=0||(u.tries|0)>=2)return;u.tries=(u.tries|0)+1;localStorage.setItem('spark_upd',JSON.stringify(u));
 var fail=function(){u.tries=9;localStorage.setItem('spark_upd',JSON.stringify(u));location.reload()};
@@ -12103,7 +12103,7 @@ ${lk ? `<text x="0" y="36" text-anchor="middle" font-size="9" font-weight="700" 
         const PCB = { on: false, view: '2d', layers: 2, pour: true, holes: true, style: 'design', show: { top: true, bot: true, silk: true, pour: true, rats: true }, man: {}, d: null, z: 0, vb: null, sel: null, T3: null, sig: '' };
         try { const o = JSON.parse(localStorage.getItem('spark_pcb_v1') || '{}'); ['layers', 'pour', 'holes', 'view', 'style'].forEach(k => { if (o[k] !== undefined) PCB[k] = o[k]; }); if (o.show) Object.assign(PCB.show, o.show); } catch (e) { }
         function pcbSaveCfg() { try { localStorage.setItem('spark_pcb_v1', JSON.stringify({ layers: PCB.layers, pour: PCB.pour, holes: PCB.holes, view: PCB.view, style: PCB.style, show: PCB.show })); } catch (e) { } }
-        let PCB_CLR = 0.3; const PCB_G = 0.635, PCB_W = { S: 0.5, P: 1.0 }, PCB_VIA = { d: 1.2, dr: 0.6 }, PCB_EDGE = 0.6;
+        let PCB_CLR = 0.3; let PCB_G = 0.635; const PCB_W = { S: 0.5, P: 1.0 }, PCB_VIA = { d: 1.2, dr: 0.6 }, PCB_EDGE = 0.6;
         // ---------- tiny stroke font for silkscreen (works in SVG, Gerber and 3D textures) ----------
         const PCB_FONT = {
             '0': [[0, 0, 4, 0, 4, 6, 0, 6, 0, 0], [0, 6, 4, 0]], '1': [[1, 1, 2, 0, 2, 6], [1, 6, 3, 6]], '2': [[0, 1, 1, 0, 3, 0, 4, 1, 4, 2, 0, 6, 4, 6]], '3': [[0, 0, 4, 0, 2, 2.5, 3, 2.5, 4, 3.5, 4, 5, 3, 6, 1, 6, 0, 5]],
@@ -12339,16 +12339,16 @@ ${lk ? `<text x="0" y="36" text-anchor="middle" font-size="9" font-weight="700" 
             ['S', 'P', 'V'].forEach(c => [0, 1].forEach(L => { const m = maps[c][L], e = PCB_EDGE + CL[c]; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = i * G, y = j * G; if (x < e || y < e || x > B.W - e || y > B.H - e) m[j * nx + i] = -1; } }));
             D.holes.forEach(([x, y]) => addObj({ t: 'hole', L: [0, 1], x, y, h: 1.6 + 0.2, net: -5 }));
             const padList = [];
-            D.parts.forEach((P, pi) => P.fp.pads.forEach((pd, di) => { const [x, y] = pcbPadXY(P, pd), rot = P.r & 1, w = rot && pd.h ? pd.h : pd.d, h = rot && pd.h ? pd.d : (pd.h || pd.d), o = { t: 'pad', L: [0, 1], x, y, h: Math.max(w, h) / 2 * (pd.sh === 's' ? 1.12 : 1), net: pd.net, pd, P, pi, di, w, hh: h }; padList.push(o); addObj(o); }));
+            D.parts.forEach((P, pi) => P.fp.pads.forEach((pd, di) => { const [x, y] = pcbPadXY(P, pd), rot = P.r & 1, w = rot && pd.h ? pd.h : pd.d, h = rot && pd.h ? pd.d : (pd.h || pd.d), o = { t: 'pad', L: pd.smd ? (one ? [1] : [0]) : [0, 1], x, y, h: Math.max(w, h) / 2 * (pd.sh === 's' ? 1.12 : 1), net: pd.net, pd, P, pi, di, w, hh: h }; padList.push(o); if (pd.smd) { const lw = w >= h, e = Math.abs(w - h) / 2; addObj(Object.assign({}, o, { x: lw ? x - e : x, y: lw ? y : y - e, x2: lw ? x + e : x, y2: lw ? y : y + e, h: Math.min(w, h) / 2 })); } else addObj(o); }));
             const cell = (x, y) => [Math.min(nx - 1, Math.max(0, Math.round(x / G))), Math.min(ny - 1, Math.max(0, Math.round(y / G)))];
             // heap
             const heapF = [], heapI = []; const hpush = (f, i) => { let k = heapF.length; heapF.push(f); heapI.push(i); while (k) { const p = (k - 1) >> 1; if (heapF[p] <= f) break; heapF[k] = heapF[p]; heapI[k] = heapI[p]; k = p; } heapF[k] = f; heapI[k] = i; };
             const hpop = () => { const ri = heapI[0], lf = heapF.pop(), li = heapI.pop(); const n = heapF.length; if (n) { let k = 0; while (true) { let c = 2 * k + 1; if (c >= n) break; if (c + 1 < n && heapF[c + 1] < heapF[c]) c++; if (heapF[c] >= lf) break; heapF[k] = heapF[c]; heapI[k] = heapI[c]; k = c; } heapF[k] = lf; heapI[k] = li; } return ri; };
             const gS = new Float32Array(2 * N), from = new Int32Array(2 * N), tgt = new Uint8Array(2 * N), DX = [1, -1, 0, 0, 1, 1, -1, -1], DY = [0, 0, 1, -1, 1, -1, 1, -1], DC = [1, 1, 1, 1, 1.414, 1.414, 1.414, 1.414];
-            const route1 = (net, cls, sx, sy, tpts) => {
+            const route1 = (net, cls, sx, sy, tpts, sl) => {
                 const mp = maps[cls], mv = maps.V, ok = (L, k) => { const v = mp[L][k]; return v === 0 || v === net + 1; }, okV = k => Ls.every(L => { const v = mv[L][k]; return v === 0 || v === net + 1; });
                 gS.fill(1e30); heapF.length = 0; heapI.length = 0; const [si, sj] = cell(sx, sy), s0 = sj * nx + si, H = (k) => { const i = k % nx, j = (k / nx) | 0; let b = 1e9; for (const [ti, tj] of tpts) { const a = Math.abs(ti - i), c = Math.abs(tj - j); b = Math.min(b, Math.max(a, c) + 0.414 * Math.min(a, c)); } return b; };
-                Ls.forEach(L => { const id = L * N + s0; gS[id] = 0; from[id] = -1; hpush(H(s0), id); });
+                (sl || Ls).forEach(L => { const id = L * N + s0; gS[id] = 0; from[id] = -1; hpush(H(s0), id); });
                 let exp = 0, end = -1;
                 while (heapF.length && exp < 160000) {
                     const id = hpop(), L = id >= N ? 1 : 0, k = id - L * N, g = gS[id]; exp++;
@@ -12370,14 +12370,14 @@ ${lk ? `<text x="0" y="36" text-anchor="middle" font-size="9" font-weight="700" 
             if (D.first) order.sort((a, b) => D.first.has(b.n.id) - D.first.has(a.n.id));
             let len = 0;
             for (const { n, pts } of order) {
-                const cls = n.pow ? 'P' : 'S', w = PCB_W[cls], net = n.id; tgt.fill(0); const tree = [], tpts = [], cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+                const cls = n.pow && !(D.smd && n.name === 'GND') && !n.pads.some(([pi, di]) => D.parts[pi].fp.pads[di].fine) ? 'P' : 'S', w = PCB_W[cls], net = n.id, lay = n.pads.map(([pi, di]) => D.parts[pi].fp.pads[di].smd ? (one ? [1] : [0]) : null); tgt.fill(0); const tree = [], tpts = [], cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
                 let first = 0, bd = 1e9; pts.forEach((p, i) => { const d = Math.hypot(p[0] - cx, p[1] - cy); if (d < bd) { bd = d; first = i; } });
-                const padAt = new Map(), addTreePt = (x, y) => { const [i, j] = cell(x, y), k = j * nx + i; Ls.forEach(L => tgt[L * N + k] = 1); tpts.push([i, j]); padAt.set(k, [x, y]); };
-                addTreePt(...pts[first]); const done = new Set([first]);
+                const padAt = new Map(), addTreePt = (x, y, ly) => { const [i, j] = cell(x, y), k = j * nx + i; (ly || Ls).forEach(L => tgt[L * N + k] = 1); tpts.push([i, j]); padAt.set(k, [x, y]); };
+                addTreePt(pts[first][0], pts[first][1], lay[first]); const done = new Set([first]);
                 while (done.size < pts.length) {
                     let bi = -1, bdist = 1e9; pts.forEach((p, i) => { if (done.has(i)) return; tpts.forEach(([ti, tj]) => { const d = Math.abs(p[0] - ti * G) + Math.abs(p[1] - tj * G); if (d < bdist) { bdist = d; bi = i; } }); });
-                    const [px, py] = pts[bi], path = route1(net, cls, px, py, tpts); done.add(bi);
-                    if (!path) { fails.push({ net, a: pts[bi], b: (() => { let bb = null, bdd = 1e9; [...done].forEach(i => { if (i === bi) return; const d = Math.hypot(pts[i][0] - px, pts[i][1] - py); if (d < bdd) { bdd = d; bb = pts[i]; } }); return bb; })() }); addTreePt(px, py); continue; }
+                    const [px, py] = pts[bi], path = route1(net, cls, px, py, tpts, lay[bi]); done.add(bi);
+                    if (!path) { fails.push({ net, a: pts[bi], b: (() => { let bb = null, bdd = 1e9; [...done].forEach(i => { if (i === bi) return; const d = Math.hypot(pts[i][0] - px, pts[i][1] - py); if (d < bdd) { bdd = d; bb = pts[i]; } }); return bb; })() }); addTreePt(px, py, lay[bi]); continue; }
                     // convert to segments
                     const P2 = path.map(id => { const L = id >= N ? 1 : 0, k = id - L * N; return [L, (k % nx) * G, ((k / nx) | 0) * G, k]; });
                     let a = 0; const newSegs = [], push = (i0, i1) => { if (i1 > i0) newSegs.push({ L: P2[i0][0], x: P2[i0][1], y: P2[i0][2], x2: P2[i1][1], y2: P2[i1][2] }); };
@@ -12390,7 +12390,7 @@ ${lk ? `<text x="0" y="36" text-anchor="middle" font-size="9" font-weight="700" 
                     // stubs to exact pad centres
                     const s0 = P2[0], e0 = P2[P2.length - 1]; if (Math.hypot(s0[1] - px, s0[2] - py) > 0.01) newSegs.push({ L: s0[0], x: px, y: py, x2: s0[1], y2: s0[2] }); const ep = padAt.get(e0[3]); if (ep && Math.hypot(e0[1] - ep[0], e0[2] - ep[1]) > 0.01) newSegs.push({ L: e0[0], x: e0[1], y: e0[2], x2: ep[0], y2: ep[1] });
                     newSegs.forEach(sg => { sg.net = net; sg.w = w; segs.push(sg); len += Math.hypot(sg.x2 - sg.x, sg.y2 - sg.y); addObj({ t: 'seg', L: [sg.L], x: sg.x, y: sg.y, x2: sg.x2, y2: sg.y2, h: w / 2, net }); });
-                    P2.forEach(([L, x, y, k]) => { tgt[L * N + k] = 1; }); P2.filter((_, i) => i % 3 === 0).forEach(([L, x, y, k]) => tpts.push([k % nx, (k / nx) | 0])); addTreePt(px, py);
+                    P2.forEach(([L, x, y, k]) => { tgt[L * N + k] = 1; }); P2.filter((_, i) => i % 3 === 0).forEach(([L, x, y, k]) => tpts.push([k % nx, (k / nx) | 0])); addTreePt(px, py, lay[bi]);
                 }
             }
             if (one) { segs.filter(q => q.L === 0).forEach(q => jumpers.push({ a: [q.x, q.y], b: [q.x2, q.y2], wire: true })); fails.forEach(f => jumpers.push(f)); }
@@ -12433,7 +12433,7 @@ ${lk ? `<text x="0" y="36" text-anchor="middle" font-size="9" font-weight="700" 
         }
         // ---------- full pipeline ----------
         function pcbRun() {
-            const t0 = performance.now(), D = pcbBuild(); if (!D.parts.length) return { empty: true }; { const hat = D.sh && D.sh.k === 'pihat'; PCB_W.S = hat ? 0.3 : 0.5; PCB_W.P = hat ? 0.4 : 1.0; PCB_CLR = hat ? 0.2 : 0.3; } const TB = 7000 + Math.max(0, D.parts.length - 12) * 500;
+            const t0 = performance.now(), D = pcbBuild(); if (!D.parts.length) return { empty: true }; { const hat = D.sh && D.sh.k === 'pihat'; PCB_W.S = hat ? 0.3 : 0.5; PCB_W.P = hat ? 0.4 : 1.0; PCB_CLR = hat ? 0.2 : 0.3; const smd = D.parts.some(P => P.fp.pads.some(pd => pd.smd)), fine = smd && D.parts.some(P => P.fp.pads.some(pd => pd.smd && pd.fine)); PCB_G = smd ? (fine ? 0.25 : 0.3175) : 0.635; PCB_VIA.d = smd ? 0.6 : 1.2; PCB_VIA.dr = smd ? 0.3 : 0.6; if (smd) { PCB_W.S = fine ? 0.2 : 0.25; PCB_W.P = 0.6; PCB_CLR = fine ? 0.127 : 0.18; } D.smd = smd; } const TB = (7000 + Math.max(0, D.parts.length - 12) * 500) * (D.smd ? 2.2 : 1);
             const area = D.parts.reduce((s, P) => s + (P.fp.box[2] - P.fp.box[0] + 2) * (P.fp.box[3] - P.fp.box[1] + 2), 0), maxW = Math.max(...D.parts.map(P => Math.max(P.fp.box[2] - P.fp.box[0], P.fp.box[3] - P.fp.box[1]))) + 4;
             let W, H;
             if (D.uno) { W = D.sh.W; H = D.sh.H; } else { const A = area * 1.75 + 80; W = Math.max(30, maxW, Math.sqrt(A * 1.35)); H = Math.max(24, Math.min(maxW, W), A / W); }
@@ -12461,7 +12461,7 @@ ${lk ? `<text x="0" y="36" text-anchor="middle" font-size="9" font-weight="700" 
                     if (!best || sc < best.sc) best = { sc, D: Object.assign({}, D, { parts: D.parts.map(P => Object.assign({}, P)), board: Object.assign({}, D.board) }), R };
                     if (!R.fails.length || PCB.layers === 1 && grow >= 1 || performance.now() - t0 > TB) break;
                 }
-                if (D.uno) { if (D.sh.k === 'pihat') H += 10.16; else W += 12.7; } else { W *= 1.12; H *= 1.1; }
+                if (D.uno) { if (D.sh.k === 'pihat') H += 10.16; else { W += 12.7; if (grow >= 2) H += 12.7; } } else { W *= 1.12; H *= 1.1; }
             }
             if (!best) return { empty: true, fail: true };
             const { D: BD, R } = best, gnd = BD.nets.find(n => n.name === 'GND'); R.pour = pcbPour(BD, R, gnd ? gnd.id : -1); R.drc = pcbDRC(R);
@@ -12625,7 +12625,7 @@ ${PCB.view === '2d' ? '<div style="opacity:.6;font-size:10.5px">اسحب أي ع
                 g += `<g fill="${padC}">${pads}</g>`;
                 g += `<g fill="${padC}">${R.vias.map(v => `<circle cx="${v.x.toFixed(3)}" cy="${v.y.toFixed(3)}" r="${R.via.d / 2}"/>`).join('')}</g>`;
                 const hc = mono ? '#fff' : '#05070f';
-                g += `<g fill="${hc}">${R.padList.map(o2 => `<circle cx="${o2.x.toFixed(3)}" cy="${o2.y.toFixed(3)}" r="${(mono ? Math.min(0.35, o2.pd.dr / 2) : o2.pd.dr / 2).toFixed(3)}"/>`).join('')}${R.vias.map(v => `<circle cx="${v.x.toFixed(3)}" cy="${v.y.toFixed(3)}" r="${mono ? 0.2 : R.via.dr / 2}"/>`).join('')}</g>`;
+                g += `<g fill="${hc}">${R.padList.filter(o2 => o2.pd.dr > 0).map(o2 => `<circle cx="${o2.x.toFixed(3)}" cy="${o2.y.toFixed(3)}" r="${(mono ? Math.min(0.35, o2.pd.dr / 2) : o2.pd.dr / 2).toFixed(3)}"/>`).join('')}${R.vias.map(v => `<circle cx="${v.x.toFixed(3)}" cy="${v.y.toFixed(3)}" r="${mono ? 0.2 : R.via.dr / 2}"/>`).join('')}</g>`;
             }
             g += D.holes.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${D.board.sh === 'pihat' ? 1.375 : 1.6}" fill="${mono ? '#fff' : '#05070f'}" stroke="${mono ? '#000' : '#8b8f99'}" stroke-width="0.2"/>`).join('');
             if ((sh.silk && !lay) || lay === 'silk') g += `<g fill="none" stroke="${silkC}" stroke-width="0.15" stroke-linecap="round" stroke-linejoin="round">${pcbSilk(D).map(pl => `<path d="${pcbPath(pl)}"/>`).join('')}</g>`;
@@ -12676,15 +12676,15 @@ ${PCB.view === '2d' ? '<div style="opacity:.6;font-size:10.5px">اسحب أي ع
                 const sel = d => { if (d !== cur) { g.body.push(d + '*'); cur = d; } };
                 (R.pour || []).filter(r => r.L === L).forEach(r => { g.body.push('G36*', `${XY(r.x, r.y)}D02*`, `${XY(r.x + r.w, r.y)}D01*`, `${XY(r.x + r.w, r.y + r.h)}D01*`, `${XY(r.x, r.y + r.h)}D01*`, `${XY(r.x, r.y)}D01*`, 'G37*'); });
                 R.segs.filter(s => s.L === L).forEach(s => { sel(g.A(`C,${n3(s.w)}`)); g.body.push(`${XY(s.x, s.y)}D02*`, `${XY(s.x2, s.y2)}D01*`); });
-                R.padList.forEach(o2 => { sel(padAp(g, o2, 0)); g.body.push(`${XY(o2.x, o2.y)}D03*`); });
+                R.padList.forEach(o2 => { if (!o2.L.includes(L)) return; sel(padAp(g, o2, 0)); g.body.push(`${XY(o2.x, o2.y)}D03*`); });
                 R.vias.forEach(v => { sel(g.A(`C,${n3(R.via.d)}`)); g.body.push(`${XY(v.x, v.y)}D03*`); });
                 return g.out();
             };
-            const mask = L => { const g = mk(L === 0 ? 'Soldermask,Top' : 'Soldermask,Bot', 'Negative'); let cur = ''; R.padList.forEach(o2 => { const d = padAp(g, o2, 0.1); if (d !== cur) { g.body.push(d + '*'); cur = d; } g.body.push(`${XY(o2.x, o2.y)}D03*`); }); if (R.one && L === 1) { g.body.push(g.A(`C,${n3(R.via.d + 0.1)}`) + '*'); R.vias.forEach(v => g.body.push(`${XY(v.x, v.y)}D03*`)); } return g.out(); };
+            const mask = L => { const g = mk(L === 0 ? 'Soldermask,Top' : 'Soldermask,Bot', 'Negative'); let cur = ''; R.padList.forEach(o2 => { if (!o2.L.includes(L)) return; const d = padAp(g, o2, 0.1); if (d !== cur) { g.body.push(d + '*'); cur = d; } g.body.push(`${XY(o2.x, o2.y)}D03*`); }); if (R.one && L === 1) { g.body.push(g.A(`C,${n3(R.via.d + 0.1)}`) + '*'); R.vias.forEach(v => g.body.push(`${XY(v.x, v.y)}D03*`)); } return g.out(); };
             const silk = () => { const g = mk('Legend,Top'); g.body.push(g.A('C,0.150') + '*'); pcbSilk(D).forEach(pl => { g.body.push(`${XY(pl[0][0], pl[0][1])}D02*`); pl.slice(1).forEach(p => g.body.push(`${XY(p[0], p[1])}D01*`)); }); return g.out(); };
             const edge = () => { const g = mk('Profile,NP'), W = D.board.W; g.body.push(g.A('C,0.100') + '*', `${XY(0, 0)}D02*`, `${XY(W, 0)}D01*`, `${XY(W, H)}D01*`, `${XY(0, H)}D01*`, `${XY(0, 0)}D01*`); return g.out(); };
             const drill = (plated) => {
-                const tools = {}, hits = []; if (plated) { R.padList.forEach(o2 => hits.push([o2.pd.dr, o2.x, o2.y])); R.vias.forEach(v => hits.push([R.via.dr, v.x, v.y])); } else D.holes.forEach(([x, y]) => hits.push([D.board.sh === 'pihat' ? 2.75 : 3.2, x, y]));
+                const tools = {}, hits = []; if (plated) { R.padList.forEach(o2 => { if (o2.pd.dr > 0) hits.push([o2.pd.dr, o2.x, o2.y]); }); R.vias.forEach(v => hits.push([R.via.dr, v.x, v.y])); } else D.holes.forEach(([x, y]) => hits.push([D.board.sh === 'pihat' ? 2.75 : 3.2, x, y]));
                 hits.forEach(h => { const k = h[0].toFixed(3); (tools[k] = tools[k] || []).push(h); }); const ks = Object.keys(tools).sort((a, b) => a - b);
                 return `M48\n; DRILL file SimLab ${date}\n; FORMAT={-:-/ absolute / metric / decimal}\n; #@! TF.FileFunction,${plated ? 'Plated,1,' + PCB.layers + ',PTH' : 'NonPlated,1,' + PCB.layers + ',NPTH'}\nFMAT,2\nMETRIC\n${ks.map((k, i) => `T${i + 1}C${k}`).join('\n')}\n%\nG90\nG05\n${ks.map((k, i) => `T${i + 1}\n` + tools[k].map(h => `X${h[1].toFixed(3)}Y${(H - h[2]).toFixed(3)}`).join('\n')).join('\n')}\nT0\nM30\n`;
             };
@@ -12728,7 +12728,7 @@ ${PCB.view === '2d' ? '<div style="opacity:.6;font-size:10.5px">اسحب أي ع
                 if (PP.top && PCB.layers === 2) out.push(blk('النحاس العلوي — Top copper' + (PP.mirrorTop ? ' (معكوس)' : ''), pcbSVG(D, { mono: true, layer: 'F', noHit: true, show: all, mirror: PP.mirrorTop }), 'الوجه العلوي يُطبع معكوساً للنقل الحراري. طابق الثقوب مع الوجه السفلي قبل الكي.'));
             }
             if (PP.silk) out.push(blk('دليل تركيب العناصر — Assembly', pcbSVG(D, { mono: true, layer: 'silk', noHit: true, show: all }) + D.R.padList.map(o => `<circle cx="${o.x}" cy="${o.y}" r="${o.pd.d / 2}" fill="none" stroke="#888" stroke-width="0.12"/>`).join(''), 'ضع كل عنصر في مكانه حسب الرمز (R1، D1…) وانتبه لعلامة + وللطرف المربع (الطرف 1).'));
-            if (PP.drill) { const sz = {}; D.R.padList.forEach(o => sz[o.pd.dr] = (sz[o.pd.dr] || 0) + 1); D.R.vias.forEach(() => sz[D.R.via.dr] = (sz[D.R.via.dr] || 0) + 1); out.push(blk('دليل الثقب — Drill guide', `<rect width="${W}" height="${H}" fill="none" stroke="#000" stroke-width="0.15"/>` + D.R.padList.concat(D.R.vias.map(v => ({ x: v.x, y: v.y, pd: { dr: D.R.via.dr } }))).map(o => `<circle cx="${o.x}" cy="${o.y}" r="${o.pd.dr / 2}" fill="none" stroke="#000" stroke-width="0.12"/><path d="M${o.x - 0.6} ${o.y}h1.2M${o.x} ${o.y - 0.6}v1.2" stroke="#000" stroke-width="0.08"/>`).join('') + D.holes.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="none" stroke="#000" stroke-width="0.15"/>`).join(''), 'مقاسات البنطات: ' + Object.keys(sz).sort((a, b) => a - b).map(k => `${(+k).toFixed(1)}مم×${sz[k]}`).join('، ') + (D.holes.length ? '، ثقوب التثبيت ' + (D.board.sh === 'pihat' ? '2.75' : '3.2') + 'مم×' + D.holes.length : ''))); }
+            if (PP.drill) { const sz = {}; D.R.padList.forEach(o => { if (o.pd.dr > 0) sz[o.pd.dr] = (sz[o.pd.dr] || 0) + 1; }); D.R.vias.forEach(() => sz[D.R.via.dr] = (sz[D.R.via.dr] || 0) + 1); out.push(blk('دليل الثقب — Drill guide', `<rect width="${W}" height="${H}" fill="none" stroke="#000" stroke-width="0.15"/>` + D.R.padList.concat(D.R.vias.map(v => ({ x: v.x, y: v.y, pd: { dr: D.R.via.dr } }))).map(o => `<circle cx="${o.x}" cy="${o.y}" r="${o.pd.dr / 2}" fill="none" stroke="#000" stroke-width="0.12"/><path d="M${o.x - 0.6} ${o.y}h1.2M${o.x} ${o.y - 0.6}v1.2" stroke="#000" stroke-width="0.08"/>`).join('') + D.holes.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="none" stroke="#000" stroke-width="0.15"/>`).join(''), 'مقاسات البنطات: ' + Object.keys(sz).sort((a, b) => a - b).map(k => `${(+k).toFixed(1)}مم×${sz[k]}`).join('، ') + (D.holes.length ? '، ثقوب التثبيت ' + (D.board.sh === 'pihat' ? '2.75' : '3.2') + 'مم×' + D.holes.length : ''))); }
             const ruler = `<div style="margin-top:4mm;font:9pt Arial">مسطرة تحقق — يجب أن يكون الخط بطول 50 مم تماماً بعد الطباعة (اطبع بمقياس 100% «الحجم الفعلي»):<svg xmlns="http://www.w3.org/2000/svg" width="52mm" height="6mm" viewBox="0 0 52 6" style="display:block"><path d="M1 3h50M1 1v4M51 1v4${Array.from({ length: 9 }, (_, i) => `M${6 + i * 5} 2v2`).join('')}" stroke="#000" stroke-width="0.25" fill="none"/></svg></div>`;
             return `<div style="direction:rtl;color:#000;background:#fff"><div style="font:800 14pt Cairo,Arial;margin-bottom:2mm">SimLab — لوحة ${W.toFixed(1)}×${H.toFixed(1)} مم (${PCB.layers === 2 ? 'طبقتان' : 'طبقة واحدة'})</div><div style="font:9pt Arial;color:#333;margin-bottom:5mm">${new Date().toLocaleDateString('ar')} · المسارات ${PCB_W.S}/${PCB_W.P} مم · الخلوص ${PCB_CLR} مم${D.stats.jumpers ? ' · ' + D.stats.jumpers + ' جسور سلكية' : ''}</div>${out.join('')}${ruler}</div>`;
         }
@@ -12762,7 +12762,7 @@ ${PCB.view === '2d' ? '<div style="opacity:.6;font-size:10.5px">اسحب أي ع
             const wire = (par, a, b, r, m) => { const v = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = v.length(); if (L < 0.01) return; const c = new T.Mesh(new T.CylinderGeometry(r, r, L, 6), m || mat('lead', '#c9ced6', { metalness: 0.85, roughness: 0.3 })); c.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); c.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize()); par.add(c); };
             // ---- board: FR4 core with drilled holes + textured mask/copper/silk on both faces ----
             const ppm = Math.min(16, 2048 / Math.max(W, H)), shape = new T.Shape(); shape.moveTo(0, 0); shape.lineTo(W, 0); shape.lineTo(W, -H); shape.lineTo(0, -H); shape.lineTo(0, 0);
-            D.R.padList.forEach(o => { const h = new T.Path(); h.absarc(o.x, -o.y, o.pd.dr / 2, 0, Math.PI * 2, true); shape.holes.push(h); }); D.holes.forEach(([x, y]) => { const h = new T.Path(); h.absarc(x, -y, D.board.sh === 'pihat' ? 1.375 : 1.6, 0, Math.PI * 2, true); shape.holes.push(h); });
+            D.R.padList.forEach(o => { if (!(o.pd.dr > 0)) return; const h = new T.Path(); h.absarc(o.x, -o.y, o.pd.dr / 2, 0, Math.PI * 2, true); shape.holes.push(h); }); D.holes.forEach(([x, y]) => { const h = new T.Path(); h.absarc(x, -y, D.board.sh === 'pihat' ? 1.375 : 1.6, 0, Math.PI * 2, true); shape.holes.push(h); });
             const core = new T.Mesh(new T.ExtrudeGeometry(shape, { depth: 1.56, bevelEnabled: false, curveSegments: 10 }), [mat('fr4c', '#0d5f33', { roughness: 0.6 }), mat('fr4', '#c9b98a', { roughness: 0.9 })]); core.rotation.x = -Math.PI / 2; core.position.y = 0.02; core.receiveShadow = true; core.castShadow = true; sc.add(core);
             const paint = top => p3Tex(Math.round(W * ppm), Math.round(H * ppm), (g, cw, ch) => {
                 const s = ppm, L = top ? 0 : 1, mask = '#0a522b', cuMask = '#2c9a59', silver = '#d9dbe0';
@@ -12785,7 +12785,7 @@ ${PCB.view === '2d' ? '<div style="opacity:.6;font-size:10.5px">اسحب أي ع
             // ---- components ----
             P3.leds = []; const partsG = new T.Group(); sc.add(partsG); let unoG = null;
             const leadMat = mat('lead', '#c9ced6', { metalness: 0.85, roughness: 0.3 }), gold = mat('gold', '#d4af37', { metalness: 0.9, roughness: 0.25 }), black = mat('blk', '#1b1d22', { roughness: 0.6 }), white = mat('wht', '#f4f4f2', { roughness: 0.5 });
-            const legs = (g, fp, top) => fp.pads.forEach(pd => wire(g, [pd.x, -2.0, pd.y], [pd.x, top, pd.y], Math.min(0.32, pd.dr * 0.32), leadMat));
+            const legs = (g, fp, top) => fp.pads.filter(pd => !pd.smd).forEach(pd => wire(g, [pd.x, -2.0, pd.y], [pd.x, top, pd.y], Math.min(0.32, pd.dr * 0.32), leadMat));
             const hdrF = (g, n, x, z, along, hgt) => { const L = n * 2.54, b = box(along === 'x' ? L : 2.54, hgt || 8.5, along === 'x' ? 2.54 : L, black, x, (hgt || 8.5) / 2, z, g); const tx = p3Tex(Math.max(8, n * 16), 16, (c, w, h) => { c.fillStyle = '#1b1d22'; c.fillRect(0, 0, w, h); c.fillStyle = '#050506'; for (let i = 0; i < n; i++) c.fillRect(i * 16 + 5, 5, 6, 6); }); if (along !== 'x') { tx.center.set(0.5, 0.5); tx.rotation = Math.PI / 2; } b.material = [black, black, new T.MeshStandardMaterial({ map: tx, roughness: 0.6 }), black, black, black]; return b; };
             const bands = ohms => { const d = (typeof kbBands === 'function' ? kbBands(ohms) : null) || [1, 0, 2], C = ['#111', '#7c4a1e', '#dc2626', '#f97316', '#eab308', '#16a34a', '#2563eb', '#476896', '#6b7280', '#f5f5f5']; return [C[d[0]], C[d[1]], C[Math.min(9, d[2])], '#c9a227']; };
             D.parts.forEach(P => {
@@ -12874,7 +12874,7 @@ ${PCB.view === '2d' ? '<div style="opacity:.6;font-size:10.5px">اسحب أي ع
                             else { box(L, 2.5, 2.54, black, 0, 1.25, rw.y, g); for (let i = 0; i < rw.n; i++) box(0.64, 11.5, 0.64, gold, -L / 2 + rw.p / 2 + i * rw.p, 2.75, rw.y, g); }
                         }); break;
                     }
-                    default: box(Math.max(3, fp.box[2] - fp.box[0] - 1), 3, Math.max(3, fp.box[3] - fp.box[1] - 1), black, 0, 1.5, 0, g);
+                    default: if (fp.k === 'smd') { const bw = Math.max(0.6, (m.bw || fp.box[2] - fp.box[0] - 0.6)), bd = Math.max(0.4, (m.bd || fp.box[3] - fp.box[1] - 0.6)), hg = m.hgt || 1; box(bw, hg, bd, m.col ? mat('smd' + m.col, m.col, { roughness: 0.5 }) : black, 0, hg / 2, 0, g); break; } box(Math.max(3, fp.box[2] - fp.box[0] - 1), 3, Math.max(3, fp.box[3] - fp.box[1] - 1), black, 0, 1.5, 0, g);
                 }
                 g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); partsG.add(g);
             });
@@ -13915,7 +13915,7 @@ html:not(.light) #canvasViewport.cad-grid,html:not(.light) #canvasWorld:not(.bp)
         })();
 
 // ===== Phase 29: accounts, plans, signed activation codes, feature gating (state kept private in a closure) =====
-        const SPARK_VER = '3.6.10', SPARK_WA = '972597782808', SPARK_MAIL = 'SimLab2026@gmail.com';
+        const SPARK_VER = '3.7.0', SPARK_WA = '972597782808', SPARK_MAIL = 'SimLab2026@gmail.com';
         const SPARK_PUB = { "kty": "EC", "crv": "P-256", "x": "mGYmDUKsWcBJB2ppz7MfTBP9yMozRzHkKJ4r34rmxMk", "y": "8HEv5TvHFZZdT9BXwfeVTg7Mvhmuqad8uw6ePdvs61k" };
         // tiny key-value store in IndexedDB (shared with the updater)
         const sparkKV = (function () {
@@ -13935,7 +13935,7 @@ html:not(.light) #canvasViewport.cad-grid,html:not(.light) #canvasWorld:not(.bp)
             const FEAT = {
                 iot: [2, 'إنترنت الأشياء ولوحة IoT'], pcb: [2, 'تصميم PCB وتصدير Gerber والطباعة'], python: [2, 'البرمجة بـ MicroPython'], robot: [2, 'الروبوتات والتصميم 3D (الأمثلة والقيادة)'],
                 parts: [2, 'العناصر المتقدمة: ESP32، حساسات المياه والتربة، اللاسلكي، البصمة، الحساسات الدقيقة'], aicloud: [2, 'المساعد الذكي السحابي'],
-                mech: [3, 'التصميم الميكانيكي ثلاثي الأبعاد وتصدير STL'], drone: [3, 'مهام المروحية الرباعية'], ges: [3, 'الإيماءات والرؤية الحاسوبية بالكاميرا'], llm: [3, 'المساعد الذكي المحلي (بدون إنترنت)']
+                mech: [3, 'التصميم الميكانيكي ثلاثي الأبعاد وتصدير STL'], smd: [3, 'مكتبة SMD والموصلات وملفات التجميع الكاملة (Pick & Place)'], drone: [3, 'مهام المروحية الرباعية'], ges: [3, 'الإيماءات والرؤية الحاسوبية بالكاميرا'], llm: [3, 'المساعد الذكي المحلي (بدون إنترنت)']
             };
             const ADV = new Set(['esp32_devkit', 'rpi4', 'rpi_touch7', 'mcp3008', 'bmp280', 'bme280', 'mpu6050', 'bh1750', 'hx711', 'acs712', 'fp_r307', 'igbt_gt', 'scr', 'triac', 'diac', 'buck_lm2596', 'boost_mt3608', 'tft_18', 'tft_24', 'max7219', 'camera_module', 'robot_car', 'func_gen', 'max485', 'rf_rx4', 'rc_rx6', 'lora_sx1278']);
             const partLocked = t => { const c = COMPONENT_CATALOG[t]; return ADV.has(t) || (c && /Water & Soil|Wireless/.test(c.category)); };
@@ -14153,7 +14153,7 @@ ${own ? '' : `<div class="acc-sec"><div class="acc-f"><label>ترقية البا
             openRobotStudio = gate(openRobotStudio, 'robot'); openGestures = gate(openGestures, 'ges'); dmOpen = gate(dmOpen, 'drone'); mkSTL = gate(mkSTL, 'mech');
             rsAdd = gate(rsAdd, 'mech', k => /^mk_/.test(k)); switchCodeTab = gate(switchCodeTab, 'python', t => t === 'python');
             ['brainDownload', 'brainImport', 'brainLoad'].forEach(n => { if (typeof window[n] === 'function') window[n] = gate(window[n], 'llm'); });
-            addComponentToCanvas = (o => function (type, x, y, id, stt) { if (id == null && stt == null && partLocked(type) && !need('parts', 'العنصر «' + esc((COMPONENT_CATALOG[type] || {}).name || type) + '»')) return null; return o.apply(this, arguments); })(addComponentToCanvas);
+            addComponentToCanvas = (o => function (type, x, y, id, stt) { if (id == null && stt == null && /^(smd|con|pwr|med|ic|mod)_/.test(type) && !need('smd', 'العنصر «' + esc((COMPONENT_CATALOG[type] || {}).name || type) + '»')) return null; if (id == null && stt == null && partLocked(type) && !need('parts', 'العنصر «' + esc((COMPONENT_CATALOG[type] || {}).name || type) + '»')) return null; return o.apply(this, arguments); })(addComponentToCanvas);
             const runOK = () => { if (!S.ready) return true; if (!lv()) { login(S.a ? { name: S.a.name, email: S.a.email, org: S.a.org, expired: true } : null); return false; } if (can('parts')) return true; const bad = state.components.find(c => partLocked(c.type)); if (!bad) return true; need('parts', 'تشغيل دائرة فيها «' + esc((COMPONENT_CATALOG[bad.type] || {}).name || bad.type) + '»'); return false; };
             toggleSimulation = (o => function () { if (!state.running && !runOK()) return; return o.apply(this, arguments); })(toggleSimulation);
             uploadCode = (o => function () { if (!runOK()) { if (state.running) o.call(this); return; } return o.apply(this, arguments); })(uploadCode);
@@ -14270,7 +14270,7 @@ ${own ? '' : `<div class="acc-sec"><div class="acc-f"><label>ترقية البا
             // ---------- terms + what's new ----------
             const card = (t, h) => { const o = document.getElementById('spDoc'); if (o) o.remove(); const m = document.createElement('div'); m.id = 'spDoc'; m.dir = 'rtl'; m.style.cssText = 'position:fixed;inset:0;z-index:310;background:rgba(10,12,15,.6);display:flex;align-items:center;justify-content:center;padding:16px'; m.onclick = e => { if (e.target === m || e.target.closest('[data-x]')) m.remove(); }; m.innerHTML = `<div style="width:min(620px,100%);max-height:88vh;overflow:auto;background:var(--sp-surf,#1c2128);color:var(--sp-txt,#d5dae1);border:1px solid var(--sp-line,#353c46);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.4)"><div style="display:flex;align-items:center;padding:16px 20px;border-bottom:1px solid var(--sp-line,#353c46)"><b style="font-size:16px;flex:1">${t}</b><button data-x style="background:none;border:0;color:inherit;font-size:16px;cursor:pointer;opacity:.7">✕</button></div><div style="padding:16px 20px;font-size:13.5px;line-height:2">${h}</div></div>`; document.body.appendChild(m); };
             window.sparkTerms = () => card('شروط الاستخدام والخصوصية', `<b>الترخيص</b><br>منصة SimLab ملك حصري للمهندس مهند عادل البريم. يُمنح المستخدم ترخيص استخدام شخصي حسب باقته، ولا يجوز إعادة بيع المنصة أو أكواد التفعيل أو مشاركتها أو تعديل المنصة لتجاوز الباقات.<br><br><b>أكواد التفعيل</b><br>الكود شخصي ومرتبط ببريد صاحبه ومدته، ويحق للإدارة إيقاف أي كود يُساء استخدامه.<br><br><b>الخصوصية</b><br>مشاريعك وأكوادك البرمجية تُحفظ على جهازك فقط. عند اتصالك بالإنترنت تُرسل المنصة إلى مالك المنصة بيانات الاشتراك فقط: الاسم، البريد، الجهة، الباقة، رقم الإصدار ووقت آخر استخدام — لإدارة الاشتراكات والدعم الفني، ولا تُشارك مع أي طرف آخر. تتصل المنصة كذلك لفحص التحديثات، ولخدمات الذكاء الاصطناعي إن فعّلتها بمفتاحك الخاص.<br><br><b>إخلاء المسؤولية</b><br>المحاكاة تعليمية وتقريبية. راجع مختصاً قبل تنفيذ دوائر الجهد العالي أو التطبيقات الحساسة، والتزم بقواعد السلامة الكهربائية.<br><br><b>الدعم</b><br>للاستفسار أو الإبلاغ عن مشكلة أو الاشتراك: واتساب <span dir="ltr">+970 597 782 808</span> أو البريد <span dir="ltr">${SPARK_MAIL}</span> — من قائمة «مساعدة» ← «تواصل معنا».`);
-            window.sparkNews = () => card('ما الجديد — الإصدار ' + SPARK_VER, `<b>الإصدار 3.6.10</b><br>• زر المساعد الذكي يحتفظ بلونه وكتابته عند مرور الماوس (إضاءة خفيفة فقط).<br>• القائمة ☰ متكيفة مع شاشة ويندوز بدون تحريك يمين ويسار.<br><b>الإصدار 3.6.9</b><br>• زر «تشغيل المحاكاة» وشريط الحالة في سطر واحد أعلى ساحة العمل، و«لون السلك» صار داخل «أدوات الساحة».<br>• شعار واسم المنصة أكبر، وصندوق «اختر مشروعاً جاهزاً» يظهر كاملاً.<br>• مراجعة توصيلات المشاريع الجاهزة: إكمال أسلاك التغذية والأرضي في المختبرات الأربعة، تغذية ليزر KY-008 من 5V بدل منفذ المتحكم، وتغذية شاشة LCD من 3.3V على Raspberry Pi.<br>• حماية المشاريع المحفوظة بنسخة احتياطية ثانية على الجهاز، وتصدير/استيراد المشروع كملف بدل النسخ واللصق.<br><b>الإصدار 3.6.8</b><br>• الإشعارات أقصى اليسار، ونوع الحساب داخل القائمة ☰، والصيانة داخل الإعدادات.<br>• شريط الحالة صار داخل ساحة العمل فقط، وأدوات الساحة خلف زر واحد يفتح شريطاً أفقياً.<br>• شارة «قيد التطوير · مرحلة تجريبية» حمراء بوميض خافت.<br>• القوائم العلوية بالاسم والأيقونة معاً ومقاسات متكيفة مع كل الشاشات.<br>• أيقونة المنصة صارت نفس أيقونة تطبيق الجوال.<br>• إصلاح مثال حساس المسافة على Raspberry Pi.<br><b>الإصدار 3.6.6</b><br>• شاشة تسجيل الدخول بثيم فاتح يتبع ثيم التطبيق (فاتح أو داكن).<br><b>الإصدار 3.6.5</b><br>• شاشة افتتاحية (Splash) وجولة تعريفية (Onboarding) بعد تسجيل الدخول.<br>• زر «تواصل مع الدعم التقني» في شاشة تسجيل الدخول، وإزالة زر واتساب العائم.<br>• اسم واحد موحّد «الروبوتات والتصميم 3D» في كل المنصة مع شارة «قيد التطوير · تجريبية».<br><b>الإصدار 3.6.4</b><br>• الطالب مجاني لشهر، ويحصل على تجربة المساعد الذكي 7 أيام مجاناً ثم يتطلب باقة المهندس أو المطوّر.<br>• حذف زر «الدوائر والبرمجة»، وعدّاد العناصر صار يحسب العدد الحقيقي.<br>• شارة «قيد التطوير · تجريبية» على «الإيماءات والكاميرا».<br>• أرقام وبريد التواصل الرسمية الجديدة (واتساب بزنس وSimLab2026@gmail.com).<br>• زر واتساب عائم للتواصل الرسمي.<br><b>الإصدار 3.6.3</b><br>• أسعار الباقات الشهرية: طالب 5$ · مهندس 7$ · مطوّر 10$ (الطالب مجاني لشهر أول).<br>• استوديو الروبوت والتصميم وما يتعلق بهما عليها شارة «قيد التطوير · تجريبية».<br><b>الإصدار 3.6.2</b><br>• كود التفعيل يُدخَل مرة واحدة فقط، ويبقى التطبيق مفعّلاً على جهازك طالما اشتراكك ساري (حتى بدون إنترنت).<br>• أُلغي طلب الرقم السري والبصمة.<br>• «توصيل تلقائي» و«اختبار الدائرة» صارا ضمن قائمة «أدوات» (وقائمة ⋮ على الجوال).<br>• المساعد الذكي: اسحبه لأي مكان، وزر «−» يصغّره إلى أيقونة تفتحه بلمسة.<br><b>الإصدار 3.6.1</b><br>• على الجوال: «توصيل تلقائي» و«اختبار الدائرة» صارا داخل قائمة ⋮ بدل الأزرار العائمة فوق الساحة.<br><b>الإصدار 3.6.0</b><br>• 300 تجربة جاهزة جديدة: ذكاء اصطناعي وأنظمة ذكية، تجارب الهندسة الكهربائية والميكاترونكس، ومشاريع على اللوحات الجديدة.<br>• لوحات جديدة: Nano وMega وPro Mini وLeonardo وMicro وUno R4 WiFi وESP8266 وESP32-C3/S3 وPico/Pico W وSTM32 Blue Pill وATtiny85 وESP32-CAM وPi Zero 2 W.<br>• 10 مديولات جديدة، توصيل تلقائي للأسلاك، وفحص شامل للدائرة.<br><b>الإصدار 3.5.1</b><br>• الاسم صار SimLab في كل مكان، وزر المساعد بالأزرق السماوي.<br>• تصميم جديد لمساعد SimLab الذكي ومعالجة خطأ 413 بسياق أذكى.<br>• تحسينات حماية: تحقق من مصدر الرسائل ومنع العناصر الخارجية.<br><b>الإصدار 3.5.0</b><br>• SimLab AI: مساعد واحد بلا مفتاح — أونلاين عبر خادم المنصة بنماذج قوية، ويتحوّل تلقائياً للمساعد بدون إنترنت.<br>• المساعد بدون إنترنت يُفعَّل بضغطة واحدة ويختار النموذج المناسب لجهازك تلقائياً.<br><b>الإصدار 3.4.0</b><br>• شاشة دخول جديدة مريحة للعين: خلفية دارة إلكترونية خافتة، أزرار سماوية، وشارة واحدة لحالة كل حساب.<br>• حساب الصف: كود الصف أولاً مع الإرشاد وأزرار طلب الكود، بلا تداخل نصوص.<br>• دخول فريق التطوير من أيقونة الدرع (البصمة أو الرقم السري أو كود الفريق).<br>• تنسيق كود الصف تلقائياً، وتذكّر آخر نوع حساب.<br><b>الإصدار 3.3.0</b><br>• علامة «يعمل» بجانب كل مشغّل: المروحة ونسبة دورانها، المضخة بقطرات ماء، الطنان بموجات صوت، والمحركات وعجلات الروبوت بعدد الدورات RPM.<br>• الطنان يصدر صوتاً فعلياً ويعمل مع لوحات 3.3V مثل ESP32.<br>• زرا «تطبيق الجوال» و«تحكم من الجوال» يظهران داخل ساحة الدائرة فقط.<br>• أدوات شاشة البرمجة في قائمة منسدلة عمودية لمساحة أكبر للكود.<br>• اختيار نوع الحساب في شاشة الدخول بأيقونات وألوان.<br><b>الإصدار 3.2.0</b><br>• صور حقيقية لكل مديولات الأردوينو و64 عنصراً آخر (من مكتبات Fritzing وAdafruit وSparkFun المفتوحة، رخصة CC BY-SA 3.0).<br>• ذراع السيرفو وريش المروحة يتحركان مع المحاكاة، والمروحة تتوقف فعلاً عند انقطاع تغذيتها.<br>• PCB: مقاسات دقيقة لـ 0.01 مم، مساطر، قراءة الإحداثيات وأداة قياس المسافة، والمجسم 3D على طاولة مختبر جامعي بحصيرة ESD ومسطرة حقيقية.<br>• المنصة ملك حصري للمهندس مهند عادل البريم.<br><b>الإصدار 3.1.0</b><br>• 🌾 مزرعة ذكية متكاملة (ESP32 و Raspberry Pi): طبيب النبات بالكاميرا + تسميد وري وتهوية آلية.<br>• 📲 تطبيق جوال حقيقي لأي مشروع: لوحة، تحكم، كاميرا، سجل — يُفتح من جوال آخر أو كمعاينة داخل المنصة.<br>• 300 مشروع جديد: 188 ESP32 و72 Raspberry Pi بتحكم من الجوال، و36 مختبراً هندسياً.<br><b>الإصدار 3.0.1</b><br>• قائمة المشاريع تتبع ثيم التطبيق (فاتح أو داكن) بنصوص واضحة.<br>• SimLab AI المجاني يعمل فعلياً بلا مفتاح، وينتظر دوره بعدّاد بدل التحويل للمحلي.<br>• الصفوف تعمل حتى بدون خادم: التسليم والتصحيح بملف يُرسل عبر واتساب، وتنتقل للخادم تلقائياً عند توفره.<br><b>الإصدار 3.0.0</b><br>• أدوات لوحة PCB صارت في قائمة منسدلة مرتبة، ونصوص قائمة المشاريع أوضح.<br>• مساعد ذكي مجاني موحّد «SimLab AI» يعمل بلا مفتاح افتراضياً.<br>• 119 تجربة ومشروعاً جاهزاً جديداً (70 أردوينو و49 ESP32): الدائرة والكود الكامل، تعمل في المحاكي، ولوحة PCB موجّهة لكل تجربة.<br>• 200 مشروع متكامل إضافي (حساس + إخراج: مرحّل، شاشات، سيرفو، NeoPixel، مسجّل بيانات) — المجموع 356 مشروعاً جاهزاً.<br>• نافذة «المشاريع الجاهزة» الجديدة: قائمتان منسدلتان (اللوحة والقسم) وبحث، أقسام قابلة للطي حسب الموضوع، وصورة معبّرة لكل مشروع.<br>• تحكم بالمشروع من جوال آخر عبر واي فاي حقيقي (تطبيق أندرويد): خادم مدمج على نفس الشبكة أو نقطة اتصال يبثها الجوال، صفحة المشروع من كود ESP32 أو لوحة تحكم تلقائية، و16 مشروعاً جاهزاً لـ ESP32 وESP32-CAM مع بث الكاميرا.<br>• شاشة دخول أهدأ: قائمة منسدلة واحدة لنوع الحساب (طالب، صف، مهندس، مطوّر، فريق التطوير) والحقول الاختيارية مطوية.<br><b>الإصدار 2.9.1</b><br>• قسم جديد «مديولات أردوينو»: أكثر من 30 مديولاً (MLX90614، INA219، VL53L0X، MAX30102، ADS1115، RC522، MQ-3/4/9، KY-040، A4988، HC-05، nRF24، GPS، SD، DS3231، PCA9685، DFPlayer، ESP-01، SIM800L…) بشكلها وأطرافها الحقيقية وكود جاهز ومستلزماتها، ومكتبات كثير منها تعمل داخل المحاكي.<br><b>الإصدار 2.9.0</b><br>• «عنصر جديد بالوصف» في مكتبة العناصر: اكتب اسم العنصر أو صِفه فيقترح المساعد أطرافه وشكله وحساباته وكوده، ويُضاف للمكتبة والمحاكاة، ويمكنك اقتراحه للنشر للجميع.<br><b>الإصدار 2.8.8</b><br>• المساعد الذكي يعمل متصلاً ومجاناً دون أي مفتاح، ويرجع للمساعد المحلي تلقائياً عند انقطاع الإنترنت.<br>• واجهة مساعد أهدأ: صف واحد للأوامر السريعة، واختيار النموذج داخل زر «النموذج».<br><b>الإصدار 2.8.7</b><br>• رسائل أوضح عند تعذّر الاتصال بخادم الصفوف.<br><b>الإصدار 2.8.6</b><br>• شاشة الدخول: زر واضح لطلاب ومعلمي الصفوف للدخول بكود الصف، وإصلاح زر «الرقم السري».<br><b>الإصدار 2.8.5</b><br>• شاشة الدخول: دخول فريق التطوير السريع بالرقم السري أو البصمة بدل الكود الطويل.<br><b>الإصدار 2.8.4</b><br>• حسابات فريق التطوير تُفتح برقم سري من 6 أرقام، وعلى الجوال بالبصمة.<br><b>الإصدار 2.8.3</b><br>• تنزيل نموذج «العقل المحلي» يُكتب الآن مباشرة كملفات على الجهاز — إصلاح خطأ الحفظ على ويندوز.<br><b>الإصدار 2.8.2</b><br>• طريقة حفظ بديلة لنموذج «العقل المحلي» على الأجهزة التي يفشل فيها التخزين العادي (ويندوز).<br><b>الإصدار 2.8.1</b><br>• إصلاح تنزيل نموذج «العقل المحلي» في نسخة الويندوز (خطأ Failed to write blobs).<br><b>الإصدار 2.8.0</b><br>• كل ليد يظهر بلونه الحقيقي في المكتبة والصور.<br>• الصفوف: كود واحد لطلاب الصف وكود للمعلم، تسليم المشاريع ومراجعتها والدرجات والرسائل داخل التطبيق.<br><b>الإصدار 2.7.3</b><br>• تبسيط استوديو الروبوت والدليل والأمثلة.<br><b>الإصدار 2.7.2</b><br>• تبسيط استوديو الروبوت وتحسينات في الثبات.<br>• استوديو المالك: ربط المستودع مرة واحدة ثم النشر بضغطة زر.<br><b>الإصدار 2.7.1</b><br>• الجوال: مساحة أكبر لساحة العمل — الشريط العلوي في سطرين، حالة المحاكاة شارة صغيرة، وأدوات الساحة شريط عمودي يُطوى على اليمين.<br>• الجوال: مكتبة العناصر تفتح على نصف الشاشة والدائرة ظاهرة بجانبها، وتبقى مفتوحة لإضافة أكثر من عنصر.<br><b>الإصدار 2.7.0</b><br>• المساعد الذكي: خبير عناصر يشرح أي عنصر في المكتبة مع توصيله وكوده على Arduino و ESP32 و Raspberry Pi، وفحص للدائرة، ومواضيع هندسية جديدة — بدون إنترنت.<br>• Raspberry Pi: لوحة PCB بمقاس HAT الحقيقي وترتيب الأطراف الصحيح، وفحص حدود 3.3V والتيار قبل التشغيل.<br>• حماية: الحساب وكود التفعيل والمفاتيح تُحفظ مشفّرة على الجهاز.<br><b>الإصدار 2.6.6</b><br>• تحسينات أمان وخصوصية للتطبيق على الجوال.<br><b>الإصدار 2.6.5</b><br>• إزالة قسم التحديات لتبقى المنصة أداة هندسية احترافية مركّزة.<br><b>الإصدار 2.6.4</b><br>• زر «تشغيل المحاكاة» لا تغطيه قائمة المشاريع على الشاشات العريضة.<br>• نصوص أوضح وتباين أعلى، وأزرار أسهل للمس على الجوال.<br>• شريط علوي أخف على الجوال، وإشارة تدل على وجود تبويبات إضافية.<br>• شاشة الدخول بألوان المنصة وعنوان متوازن.<br><b>الإصدار 2.6.3</b><br>• جولة تعريفية قصيرة عند أول استخدام (وتجدها في قائمة المساعدة).<br>• تنبيه قبل انتهاء الفترة المجانية أو الاشتراك بـ 7 و3 أيام ويوم، مع طلب الكود عبر واتساب بضغطة.<br>• نوافذ التأكيد (الحذف، الاستعادة، الاستيراد) تعمل الآن داخل تطبيق الجوال.<br><b>الإصدار 2.6.2</b><br>• نصوص شاشة الدخول أوضح فوق الخلفية.<br><b>الإصدار 2.6.1</b><br>• الشريط العلوي على الجوال صار سطرين مرتبين بأيقونات أوضح.<br><b>الإصدار 2.6.0</b><br>• بيئة كاملة لروبوت Edison V2.0: محاكي ثلاث ساحات ومهام، برمجة EdPy (Python)، نقل البرنامج للروبوت الحقيقي، وريموت بالأشعة تحت الحمراء من الهاتف.<br>• Raspberry Pi: محرر Python، تشغيل الكود على راسبري حقيقي عبر «وكيل SPARK»، ولوحة HAT وMCP3008 في تصميم PCB.<br>• قائمة المشاريع الجاهزة مرتبة بأيقونات وبحث وتصنيفات.<br>• إدخال القيم يدوياً لأي عنصر (4.7k، 100n، 9V…) وجهد البطاريات.<br>• المنصة تفتح بساحة فارغة، مع نغمة ترحيب يمكن إيقافها من الإعدادات.<br>• أكواد تفعيل قصيرة: SPK-XXXX-XXXX-XXXX.<br><b>الإصدار 2.5.0</b><br>• لوحة Raspberry Pi 4 تُبرمج بلغة Python (gpiozero / RPi.GPIO) مع شاشة لمس 7 بوصة ومحوّل MCP3008.<br>• 9 دوائر ومشاريع جديدة في قائمة المختبرات (إشارة مرور، مؤقت 555، ترانزستور ومحرك، ومشاريع Pi).<br>• تنزيل التحديث على أجزاء صغيرة مع إعادة المحاولة عند ضعف الإنترنت.<br><b>الإصدار 2.4.8</b><br>• تنزيل التحديث على قطع صغيرة مع إعادة المحاولة، ويظهر سبب الفشل إن حدث.<br><b>الإصدار 2.4.7</b><br>• على الجوال: سحب السلك بالإصبع يشكّله دون أن تتحرك الدائرة، ونقاط الانحناء أكبر.<br><b>الإصدار 2.4.6</b><br>• تشكيل السلك بالماوس لا يحرّك الشاشة ولا الدائرة.<br><b>الإصدار 2.4.5</b><br>• وضع الطلاب صار يعرض الاسم SimLab.<br><b>الإصدار 2.4.4</b><br>• اسم المنصة صار SimLab.<br>• المحاكاة تبدأ متوقفة عند فتح التطبيق — اضغط «تشغيل» عندما تكون جاهزاً.<br>• المراقب التسلسلي وراسم الإشارات مخفيان حتى تضغط زرهما.<br><br><b>الإصدار 2.4.3</b><br>• فحص الدائرة قبل التشغيل: تنبيه بالعناصر غير الموصولة أو الناقصة مع تعليمها بالأحمر.<br>• أداء أسرع على الجوال.<br>• تنظيف شريط التنقل على الجوال وإصلاح قائمة «أدوات الساحة».<br><br><b>الإصدار 2.4.2</b><br>• تطبيق التحديث صار مضموناً من أول ضغطة.<br><br><b>الإصدار 2.4.1</b><br>• واجهة أخف على الجوال: أدوات الساحة والخيارات السريعة صارت في قوائم منسدلة.<br><br><b>الإصدار 2.4</b><br>• زر الإشعارات 🔔: التحديثات، إعلانات الإدارة، وتنبيهات الاشتراك في مكان واحد.<br>• فحص أسرع للتحديثات عند فتح التطبيق.<br><br><b>الإصدار 2.3.1</b><br>• عناوين المجموعات في شريط التنقل (الدوائر والبرمجة، الروبوتات، التعلّم) صارت أزراراً تنقلك لمساحتها.<br><br><b>الإصدار 2.3</b><br>• متابعة الاشتراكات: تفعيل وإيقاف الأكواد يسري فوراً عند الاتصال بالإنترنت.<br>• تثبيت بداية الفترة المجانية لكل حساب.<br><br><b>الإصدار 2.2.2</b><br>• زر الإيميل يفتح Gmail مباشرة وينسخ العنوان.<br><br><b>الإصدار 2.2.1</b><br>• إصلاح زر تسجيل الخروج.<br>• إضافة البريد الإلكتروني كوسيلة تواصل رسمية بجانب واتساب.<br><br><b>الإصدار 2.2</b><br>• فحص شامل قبل الإطلاق وتحسين الثبات والأمان.<br>• حماية عند فتح ملفات المشاريع والتصاميم من مصادر خارجية.<br>• «أبلغ عن مشكلة» يرسل تفاصيلها للدعم عبر واتساب بضغطة.<br>• تنسيق الواجهة والأيقونات وشريط التنقل على كل المقاسات.<br><br><b>الإصدار 2.1</b><br>• تسجيل دخول وباقات (طالب، مهندس، مطوّر) وأكواد تفعيل.<br>• تحديث تلقائي موقّع لكل النسخ.<br>• ألوان جديدة مريحة للعين.<br>• حساسات المياه والتربة، LoRa، البصمة، ومحطة التحلية.<br>• رسم مسارات الأسلاك، التصميم الميكانيكي 3D، وتحويل الدائرة إلى PCB.`);
+            window.sparkNews = () => card('ما الجديد — الإصدار ' + SPARK_VER, `<b>الإصدار 3.7.0</b><br>• مكتبة SMD جديدة (47 عنصراً): مقاومات ومكثفات وليدات 0402–1206، كريستال، NTC، WS2812B، ترانزستورات SOT-23، دوائر SOIC/TSSOP/QFN، ATmega328P-AU، CH340C، موديول ESP32-WROOM-32E.<br>• الموصلات والمنافذ: USB-C، Micro-USB، USB-A، مقبس DC، JST-PH/SH، حامل CR2032، ترمينال، زر لمس SMD.<br>• الشحن وبنوك الطاقة: TP4056، IP5306، MT3608، DW01A + FS8205A، AMS1117، ME6211، HT7333، SS34.<br>• الأجهزة الطبية والقابلة للارتداء: AD8232 لتخطيط القلب، وبصمة شريحة MPU6050 (QFN-24).<br>• محرك PCB يدعم عناصر SMD على الوجه العلوي بمسارات دقيقة (0.2 مم) للوحات أصغر.<br>• حزمة تجميع كاملة لباقة المطوّر: طبقة Paste + ملف Pick&Place + قائمة مواد JLCPCB مع أرقام LCSC.<br>• ⛺ مشاريع غزة للخيام (7): منظم شحن شمسي مع حماية البطارية، توليد كهرباء من الرياح مع حماية العواصف، شاحن هواتف بالدراجة أو الذراع، إنذار الحريق وأول أكسيد الكربون، إنارة موفّرة بحساس حركة، توزيع الأحمال حسب البطارية، تعبئة خزان المياه بمضخة شمسية.<br>• عناصر جديدة: توربين رياح، مولّد دراجة/يدوي، شوتكي قدرة 5A.<br>• 8 لوحات جاهزة: باور بانك 5V، شاحن ليثيوم مع حماية، منظم 3.3V، وميض 555، أردوينو مصغّر، ESP32 مصغّرة، جهاز لمراقبة القلب والحركة، ميزان حرارة طبي.<br><b>الإصدار 3.6.10</b><br>• زر المساعد الذكي يحتفظ بلونه وكتابته عند مرور الماوس (إضاءة خفيفة فقط).<br>• القائمة ☰ متكيفة مع شاشة ويندوز بدون تحريك يمين ويسار.<br><b>الإصدار 3.6.9</b><br>• زر «تشغيل المحاكاة» وشريط الحالة في سطر واحد أعلى ساحة العمل، و«لون السلك» صار داخل «أدوات الساحة».<br>• شعار واسم المنصة أكبر، وصندوق «اختر مشروعاً جاهزاً» يظهر كاملاً.<br>• مراجعة توصيلات المشاريع الجاهزة: إكمال أسلاك التغذية والأرضي في المختبرات الأربعة، تغذية ليزر KY-008 من 5V بدل منفذ المتحكم، وتغذية شاشة LCD من 3.3V على Raspberry Pi.<br>• حماية المشاريع المحفوظة بنسخة احتياطية ثانية على الجهاز، وتصدير/استيراد المشروع كملف بدل النسخ واللصق.<br><b>الإصدار 3.6.8</b><br>• الإشعارات أقصى اليسار، ونوع الحساب داخل القائمة ☰، والصيانة داخل الإعدادات.<br>• شريط الحالة صار داخل ساحة العمل فقط، وأدوات الساحة خلف زر واحد يفتح شريطاً أفقياً.<br>• شارة «قيد التطوير · مرحلة تجريبية» حمراء بوميض خافت.<br>• القوائم العلوية بالاسم والأيقونة معاً ومقاسات متكيفة مع كل الشاشات.<br>• أيقونة المنصة صارت نفس أيقونة تطبيق الجوال.<br>• إصلاح مثال حساس المسافة على Raspberry Pi.<br><b>الإصدار 3.6.6</b><br>• شاشة تسجيل الدخول بثيم فاتح يتبع ثيم التطبيق (فاتح أو داكن).<br><b>الإصدار 3.6.5</b><br>• شاشة افتتاحية (Splash) وجولة تعريفية (Onboarding) بعد تسجيل الدخول.<br>• زر «تواصل مع الدعم التقني» في شاشة تسجيل الدخول، وإزالة زر واتساب العائم.<br>• اسم واحد موحّد «الروبوتات والتصميم 3D» في كل المنصة مع شارة «قيد التطوير · تجريبية».<br><b>الإصدار 3.6.4</b><br>• الطالب مجاني لشهر، ويحصل على تجربة المساعد الذكي 7 أيام مجاناً ثم يتطلب باقة المهندس أو المطوّر.<br>• حذف زر «الدوائر والبرمجة»، وعدّاد العناصر صار يحسب العدد الحقيقي.<br>• شارة «قيد التطوير · تجريبية» على «الإيماءات والكاميرا».<br>• أرقام وبريد التواصل الرسمية الجديدة (واتساب بزنس وSimLab2026@gmail.com).<br>• زر واتساب عائم للتواصل الرسمي.<br><b>الإصدار 3.6.3</b><br>• أسعار الباقات الشهرية: طالب 5$ · مهندس 7$ · مطوّر 10$ (الطالب مجاني لشهر أول).<br>• استوديو الروبوت والتصميم وما يتعلق بهما عليها شارة «قيد التطوير · تجريبية».<br><b>الإصدار 3.6.2</b><br>• كود التفعيل يُدخَل مرة واحدة فقط، ويبقى التطبيق مفعّلاً على جهازك طالما اشتراكك ساري (حتى بدون إنترنت).<br>• أُلغي طلب الرقم السري والبصمة.<br>• «توصيل تلقائي» و«اختبار الدائرة» صارا ضمن قائمة «أدوات» (وقائمة ⋮ على الجوال).<br>• المساعد الذكي: اسحبه لأي مكان، وزر «−» يصغّره إلى أيقونة تفتحه بلمسة.<br><b>الإصدار 3.6.1</b><br>• على الجوال: «توصيل تلقائي» و«اختبار الدائرة» صارا داخل قائمة ⋮ بدل الأزرار العائمة فوق الساحة.<br><b>الإصدار 3.6.0</b><br>• 300 تجربة جاهزة جديدة: ذكاء اصطناعي وأنظمة ذكية، تجارب الهندسة الكهربائية والميكاترونكس، ومشاريع على اللوحات الجديدة.<br>• لوحات جديدة: Nano وMega وPro Mini وLeonardo وMicro وUno R4 WiFi وESP8266 وESP32-C3/S3 وPico/Pico W وSTM32 Blue Pill وATtiny85 وESP32-CAM وPi Zero 2 W.<br>• 10 مديولات جديدة، توصيل تلقائي للأسلاك، وفحص شامل للدائرة.<br><b>الإصدار 3.5.1</b><br>• الاسم صار SimLab في كل مكان، وزر المساعد بالأزرق السماوي.<br>• تصميم جديد لمساعد SimLab الذكي ومعالجة خطأ 413 بسياق أذكى.<br>• تحسينات حماية: تحقق من مصدر الرسائل ومنع العناصر الخارجية.<br><b>الإصدار 3.5.0</b><br>• SimLab AI: مساعد واحد بلا مفتاح — أونلاين عبر خادم المنصة بنماذج قوية، ويتحوّل تلقائياً للمساعد بدون إنترنت.<br>• المساعد بدون إنترنت يُفعَّل بضغطة واحدة ويختار النموذج المناسب لجهازك تلقائياً.<br><b>الإصدار 3.4.0</b><br>• شاشة دخول جديدة مريحة للعين: خلفية دارة إلكترونية خافتة، أزرار سماوية، وشارة واحدة لحالة كل حساب.<br>• حساب الصف: كود الصف أولاً مع الإرشاد وأزرار طلب الكود، بلا تداخل نصوص.<br>• دخول فريق التطوير من أيقونة الدرع (البصمة أو الرقم السري أو كود الفريق).<br>• تنسيق كود الصف تلقائياً، وتذكّر آخر نوع حساب.<br><b>الإصدار 3.3.0</b><br>• علامة «يعمل» بجانب كل مشغّل: المروحة ونسبة دورانها، المضخة بقطرات ماء، الطنان بموجات صوت، والمحركات وعجلات الروبوت بعدد الدورات RPM.<br>• الطنان يصدر صوتاً فعلياً ويعمل مع لوحات 3.3V مثل ESP32.<br>• زرا «تطبيق الجوال» و«تحكم من الجوال» يظهران داخل ساحة الدائرة فقط.<br>• أدوات شاشة البرمجة في قائمة منسدلة عمودية لمساحة أكبر للكود.<br>• اختيار نوع الحساب في شاشة الدخول بأيقونات وألوان.<br><b>الإصدار 3.2.0</b><br>• صور حقيقية لكل مديولات الأردوينو و64 عنصراً آخر (من مكتبات Fritzing وAdafruit وSparkFun المفتوحة، رخصة CC BY-SA 3.0).<br>• ذراع السيرفو وريش المروحة يتحركان مع المحاكاة، والمروحة تتوقف فعلاً عند انقطاع تغذيتها.<br>• PCB: مقاسات دقيقة لـ 0.01 مم، مساطر، قراءة الإحداثيات وأداة قياس المسافة، والمجسم 3D على طاولة مختبر جامعي بحصيرة ESD ومسطرة حقيقية.<br>• المنصة ملك حصري للمهندس مهند عادل البريم.<br><b>الإصدار 3.1.0</b><br>• 🌾 مزرعة ذكية متكاملة (ESP32 و Raspberry Pi): طبيب النبات بالكاميرا + تسميد وري وتهوية آلية.<br>• 📲 تطبيق جوال حقيقي لأي مشروع: لوحة، تحكم، كاميرا، سجل — يُفتح من جوال آخر أو كمعاينة داخل المنصة.<br>• 300 مشروع جديد: 188 ESP32 و72 Raspberry Pi بتحكم من الجوال، و36 مختبراً هندسياً.<br><b>الإصدار 3.0.1</b><br>• قائمة المشاريع تتبع ثيم التطبيق (فاتح أو داكن) بنصوص واضحة.<br>• SimLab AI المجاني يعمل فعلياً بلا مفتاح، وينتظر دوره بعدّاد بدل التحويل للمحلي.<br>• الصفوف تعمل حتى بدون خادم: التسليم والتصحيح بملف يُرسل عبر واتساب، وتنتقل للخادم تلقائياً عند توفره.<br><b>الإصدار 3.0.0</b><br>• أدوات لوحة PCB صارت في قائمة منسدلة مرتبة، ونصوص قائمة المشاريع أوضح.<br>• مساعد ذكي مجاني موحّد «SimLab AI» يعمل بلا مفتاح افتراضياً.<br>• 119 تجربة ومشروعاً جاهزاً جديداً (70 أردوينو و49 ESP32): الدائرة والكود الكامل، تعمل في المحاكي، ولوحة PCB موجّهة لكل تجربة.<br>• 200 مشروع متكامل إضافي (حساس + إخراج: مرحّل، شاشات، سيرفو، NeoPixel، مسجّل بيانات) — المجموع 356 مشروعاً جاهزاً.<br>• نافذة «المشاريع الجاهزة» الجديدة: قائمتان منسدلتان (اللوحة والقسم) وبحث، أقسام قابلة للطي حسب الموضوع، وصورة معبّرة لكل مشروع.<br>• تحكم بالمشروع من جوال آخر عبر واي فاي حقيقي (تطبيق أندرويد): خادم مدمج على نفس الشبكة أو نقطة اتصال يبثها الجوال، صفحة المشروع من كود ESP32 أو لوحة تحكم تلقائية، و16 مشروعاً جاهزاً لـ ESP32 وESP32-CAM مع بث الكاميرا.<br>• شاشة دخول أهدأ: قائمة منسدلة واحدة لنوع الحساب (طالب، صف، مهندس، مطوّر، فريق التطوير) والحقول الاختيارية مطوية.<br><b>الإصدار 2.9.1</b><br>• قسم جديد «مديولات أردوينو»: أكثر من 30 مديولاً (MLX90614، INA219، VL53L0X، MAX30102، ADS1115، RC522، MQ-3/4/9، KY-040، A4988، HC-05، nRF24، GPS، SD، DS3231، PCA9685، DFPlayer، ESP-01، SIM800L…) بشكلها وأطرافها الحقيقية وكود جاهز ومستلزماتها، ومكتبات كثير منها تعمل داخل المحاكي.<br><b>الإصدار 2.9.0</b><br>• «عنصر جديد بالوصف» في مكتبة العناصر: اكتب اسم العنصر أو صِفه فيقترح المساعد أطرافه وشكله وحساباته وكوده، ويُضاف للمكتبة والمحاكاة، ويمكنك اقتراحه للنشر للجميع.<br><b>الإصدار 2.8.8</b><br>• المساعد الذكي يعمل متصلاً ومجاناً دون أي مفتاح، ويرجع للمساعد المحلي تلقائياً عند انقطاع الإنترنت.<br>• واجهة مساعد أهدأ: صف واحد للأوامر السريعة، واختيار النموذج داخل زر «النموذج».<br><b>الإصدار 2.8.7</b><br>• رسائل أوضح عند تعذّر الاتصال بخادم الصفوف.<br><b>الإصدار 2.8.6</b><br>• شاشة الدخول: زر واضح لطلاب ومعلمي الصفوف للدخول بكود الصف، وإصلاح زر «الرقم السري».<br><b>الإصدار 2.8.5</b><br>• شاشة الدخول: دخول فريق التطوير السريع بالرقم السري أو البصمة بدل الكود الطويل.<br><b>الإصدار 2.8.4</b><br>• حسابات فريق التطوير تُفتح برقم سري من 6 أرقام، وعلى الجوال بالبصمة.<br><b>الإصدار 2.8.3</b><br>• تنزيل نموذج «العقل المحلي» يُكتب الآن مباشرة كملفات على الجهاز — إصلاح خطأ الحفظ على ويندوز.<br><b>الإصدار 2.8.2</b><br>• طريقة حفظ بديلة لنموذج «العقل المحلي» على الأجهزة التي يفشل فيها التخزين العادي (ويندوز).<br><b>الإصدار 2.8.1</b><br>• إصلاح تنزيل نموذج «العقل المحلي» في نسخة الويندوز (خطأ Failed to write blobs).<br><b>الإصدار 2.8.0</b><br>• كل ليد يظهر بلونه الحقيقي في المكتبة والصور.<br>• الصفوف: كود واحد لطلاب الصف وكود للمعلم، تسليم المشاريع ومراجعتها والدرجات والرسائل داخل التطبيق.<br><b>الإصدار 2.7.3</b><br>• تبسيط استوديو الروبوت والدليل والأمثلة.<br><b>الإصدار 2.7.2</b><br>• تبسيط استوديو الروبوت وتحسينات في الثبات.<br>• استوديو المالك: ربط المستودع مرة واحدة ثم النشر بضغطة زر.<br><b>الإصدار 2.7.1</b><br>• الجوال: مساحة أكبر لساحة العمل — الشريط العلوي في سطرين، حالة المحاكاة شارة صغيرة، وأدوات الساحة شريط عمودي يُطوى على اليمين.<br>• الجوال: مكتبة العناصر تفتح على نصف الشاشة والدائرة ظاهرة بجانبها، وتبقى مفتوحة لإضافة أكثر من عنصر.<br><b>الإصدار 2.7.0</b><br>• المساعد الذكي: خبير عناصر يشرح أي عنصر في المكتبة مع توصيله وكوده على Arduino و ESP32 و Raspberry Pi، وفحص للدائرة، ومواضيع هندسية جديدة — بدون إنترنت.<br>• Raspberry Pi: لوحة PCB بمقاس HAT الحقيقي وترتيب الأطراف الصحيح، وفحص حدود 3.3V والتيار قبل التشغيل.<br>• حماية: الحساب وكود التفعيل والمفاتيح تُحفظ مشفّرة على الجهاز.<br><b>الإصدار 2.6.6</b><br>• تحسينات أمان وخصوصية للتطبيق على الجوال.<br><b>الإصدار 2.6.5</b><br>• إزالة قسم التحديات لتبقى المنصة أداة هندسية احترافية مركّزة.<br><b>الإصدار 2.6.4</b><br>• زر «تشغيل المحاكاة» لا تغطيه قائمة المشاريع على الشاشات العريضة.<br>• نصوص أوضح وتباين أعلى، وأزرار أسهل للمس على الجوال.<br>• شريط علوي أخف على الجوال، وإشارة تدل على وجود تبويبات إضافية.<br>• شاشة الدخول بألوان المنصة وعنوان متوازن.<br><b>الإصدار 2.6.3</b><br>• جولة تعريفية قصيرة عند أول استخدام (وتجدها في قائمة المساعدة).<br>• تنبيه قبل انتهاء الفترة المجانية أو الاشتراك بـ 7 و3 أيام ويوم، مع طلب الكود عبر واتساب بضغطة.<br>• نوافذ التأكيد (الحذف، الاستعادة، الاستيراد) تعمل الآن داخل تطبيق الجوال.<br><b>الإصدار 2.6.2</b><br>• نصوص شاشة الدخول أوضح فوق الخلفية.<br><b>الإصدار 2.6.1</b><br>• الشريط العلوي على الجوال صار سطرين مرتبين بأيقونات أوضح.<br><b>الإصدار 2.6.0</b><br>• بيئة كاملة لروبوت Edison V2.0: محاكي ثلاث ساحات ومهام، برمجة EdPy (Python)، نقل البرنامج للروبوت الحقيقي، وريموت بالأشعة تحت الحمراء من الهاتف.<br>• Raspberry Pi: محرر Python، تشغيل الكود على راسبري حقيقي عبر «وكيل SPARK»، ولوحة HAT وMCP3008 في تصميم PCB.<br>• قائمة المشاريع الجاهزة مرتبة بأيقونات وبحث وتصنيفات.<br>• إدخال القيم يدوياً لأي عنصر (4.7k، 100n، 9V…) وجهد البطاريات.<br>• المنصة تفتح بساحة فارغة، مع نغمة ترحيب يمكن إيقافها من الإعدادات.<br>• أكواد تفعيل قصيرة: SPK-XXXX-XXXX-XXXX.<br><b>الإصدار 2.5.0</b><br>• لوحة Raspberry Pi 4 تُبرمج بلغة Python (gpiozero / RPi.GPIO) مع شاشة لمس 7 بوصة ومحوّل MCP3008.<br>• 9 دوائر ومشاريع جديدة في قائمة المختبرات (إشارة مرور، مؤقت 555، ترانزستور ومحرك، ومشاريع Pi).<br>• تنزيل التحديث على أجزاء صغيرة مع إعادة المحاولة عند ضعف الإنترنت.<br><b>الإصدار 2.4.8</b><br>• تنزيل التحديث على قطع صغيرة مع إعادة المحاولة، ويظهر سبب الفشل إن حدث.<br><b>الإصدار 2.4.7</b><br>• على الجوال: سحب السلك بالإصبع يشكّله دون أن تتحرك الدائرة، ونقاط الانحناء أكبر.<br><b>الإصدار 2.4.6</b><br>• تشكيل السلك بالماوس لا يحرّك الشاشة ولا الدائرة.<br><b>الإصدار 2.4.5</b><br>• وضع الطلاب صار يعرض الاسم SimLab.<br><b>الإصدار 2.4.4</b><br>• اسم المنصة صار SimLab.<br>• المحاكاة تبدأ متوقفة عند فتح التطبيق — اضغط «تشغيل» عندما تكون جاهزاً.<br>• المراقب التسلسلي وراسم الإشارات مخفيان حتى تضغط زرهما.<br><br><b>الإصدار 2.4.3</b><br>• فحص الدائرة قبل التشغيل: تنبيه بالعناصر غير الموصولة أو الناقصة مع تعليمها بالأحمر.<br>• أداء أسرع على الجوال.<br>• تنظيف شريط التنقل على الجوال وإصلاح قائمة «أدوات الساحة».<br><br><b>الإصدار 2.4.2</b><br>• تطبيق التحديث صار مضموناً من أول ضغطة.<br><br><b>الإصدار 2.4.1</b><br>• واجهة أخف على الجوال: أدوات الساحة والخيارات السريعة صارت في قوائم منسدلة.<br><br><b>الإصدار 2.4</b><br>• زر الإشعارات 🔔: التحديثات، إعلانات الإدارة، وتنبيهات الاشتراك في مكان واحد.<br>• فحص أسرع للتحديثات عند فتح التطبيق.<br><br><b>الإصدار 2.3.1</b><br>• عناوين المجموعات في شريط التنقل (الدوائر والبرمجة، الروبوتات، التعلّم) صارت أزراراً تنقلك لمساحتها.<br><br><b>الإصدار 2.3</b><br>• متابعة الاشتراكات: تفعيل وإيقاف الأكواد يسري فوراً عند الاتصال بالإنترنت.<br>• تثبيت بداية الفترة المجانية لكل حساب.<br><br><b>الإصدار 2.2.2</b><br>• زر الإيميل يفتح Gmail مباشرة وينسخ العنوان.<br><br><b>الإصدار 2.2.1</b><br>• إصلاح زر تسجيل الخروج.<br>• إضافة البريد الإلكتروني كوسيلة تواصل رسمية بجانب واتساب.<br><br><b>الإصدار 2.2</b><br>• فحص شامل قبل الإطلاق وتحسين الثبات والأمان.<br>• حماية عند فتح ملفات المشاريع والتصاميم من مصادر خارجية.<br>• «أبلغ عن مشكلة» يرسل تفاصيلها للدعم عبر واتساب بضغطة.<br>• تنسيق الواجهة والأيقونات وشريط التنقل على كل المقاسات.<br><br><b>الإصدار 2.1</b><br>• تسجيل دخول وباقات (طالب، مهندس، مطوّر) وأكواد تفعيل.<br>• تحديث تلقائي موقّع لكل النسخ.<br>• ألوان جديدة مريحة للعين.<br>• حساسات المياه والتربة، LoRa، البصمة، ومحطة التحلية.<br>• رسم مسارات الأسلاك، التصميم الميكانيكي 3D، وتحويل الدائرة إلى PCB.`);
 
             // ---------- layout polish for mid-size screens ----------
             const st = document.createElement('style'); st.textContent = `
@@ -14410,7 +14410,7 @@ html.lite .acc-card,html.lite .nt-pop,html.lite .mb-menu,html.lite .sx-drawer{bo
                 let power = false;
                 cs.forEach(c => {
                     const cat = COMPONENT_CATALOG[c.type]; if (!cat) return; const pins = (cat.pins || []).map(p => p.id), u = used[c.id] || new Set(), isMcu = /arduino|esp32|esp8266|pico|microbit|mcu/i.test(c.type) || /Microcontroller|المتحكمات/.test(cat.category || '');
-                    if (isMcu || /^bat_|battery|supply|solar|usb_power|dc_jack|power|psu|vsrc|adapter/i.test(c.type)) power = power || u.size > 0;
+                    if (isMcu || /^bat_|battery|supply|solar|usb_power|dc_jack|power|psu|vsrc|adapter|^con_(usbc|microusb|dcjack|cr2032)$/i.test(c.type)) power = power || u.size > 0;
                     if (/Instruments|أجهزة القياس|breadboard|لوحة التجارب/i.test((cat.category || '') + c.type) || pins.length < 1) return;
                     if (!u.size) return out.push({ lv: 'err', id: c.id, t: '«' + nm(c) + '» غير موصول بأي سلك.' });
                     if (isMcu) return;
@@ -24686,6 +24686,452 @@ html body header .sp-ib.sp-ai:hover *,html.light body header .sp-ib.sp-ai:hover 
 #sxDrawer .dw-grid .h84b{display:block!important;white-space:normal!important;font-size:9.5px!important;line-height:1.35!important;padding:2px 4px!important;margin:4px auto 0!important;max-width:100%!important;text-align:center;box-sizing:border-box}
 #sxDrawer .dw-grid span,#sxDrawer .dw-grid b,#sxDrawer .dw-grid div{white-space:normal;overflow-wrap:anywhere}`;
   document.head.appendChild(css);
+})();
+
+// h93 — SMD library for compact boards: SMD passives/ICs, connectors & ports, power-bank/charging ICs, medical/wearable,
+// real IPC-nominal footprints (top-side SMD pads), and the full assembly pack (paste layer + Pick&Place CPL + JLC BOM).
+(function () {
+  'use strict';
+  if (typeof COMPONENT_CATALOG === 'undefined' || typeof EXT === 'undefined') return;
+  const CAT = {
+    P: 'SMD — مقاومات ومكثفات وليدات (Passives)',
+    I: 'SMD — ترانزستورات ودوائر متكاملة (ICs)',
+    C: 'الموصلات والمنافذ (Connectors)',
+    W: 'الشحن وبنوك الطاقة (Power Bank)',
+    M: 'الأجهزة الطبية والقابلة للارتداء (Medical)'
+  };
+  // ---------- footprint primitives (mm, origin = part centre, pads: d = width along x, h = height along y) ----------
+  const pad = (pin, x, y, w, h, o) => Object.assign({ pin: pin || null, x, y, d: w, h, dr: 0, sh: 's', smd: true }, o || {});
+  const tht = (pin, x, y, d, dr, o) => Object.assign({ pin: pin || null, x, y, d, h: 0, dr, sh: 'c' }, o || {});
+  const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]];
+  const dot = (x, y, r) => { const o = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI * 2; o.push([x + r * Math.cos(a), y + r * Math.sin(a)]); } return o; };
+  function FP(ref, val, pads, bw, bh, o) {
+    o = o || {}; const xs = pads.map(p => [p.x - p.d / 2, p.x + p.d / 2]).flat(), ys = pads.map(p => [p.y - (p.h || p.d) / 2, p.y + (p.h || p.d) / 2]).flat();
+    const bx = Math.max(bw / 2, ...xs.map(Math.abs)) + 0.25, by = Math.max(bh / 2, ...ys.map(Math.abs)) + 0.25;
+    const silk = [rect(-bw / 2, -bh / 2, bw / 2, bh / 2)]; if (o.pin1) silk.push(dot(o.pin1[0], o.pin1[1], 0.22));
+    return { k: 'smd', ref, pads, box: [-bx, -by, bx, by], silk, val, cls: 'part', m: { hgt: o.hgt || 0.6, col: o.col, bw, bd: bh } };
+  }
+  const CHIP = { '0402': [0.51, 0.54, 0.64, 1.0, 0.5, 0.35], '0603': [0.825, 0.8, 0.95, 1.6, 0.8, 0.45], '0805': [0.95, 1.0, 1.45, 2.0, 1.25, 0.5], '1206': [1.475, 1.15, 1.8, 3.2, 1.6, 0.55] };
+  const PKGS = ['0402', '0603', '0805', '1206'];
+  function chip(pkg, ref, val, pins, col) { const [px, w, h, L, W, hg] = CHIP[pkg] || CHIP['0603']; pins = pins || ['P1', 'P2']; return FP(ref, val, [pad(pins[0], -px, 0, w, h), pad(pins[1], px, 0, w, h)], L, W, { hgt: hg, col, pin1: ref === 'D' ? [-L / 2 - 0.45, 0] : null }); }
+  function two(ref, val, pins, px, w, h, L, W, hg, col) { return FP(ref, val, [pad(pins[0], -px, 0, w, h), pad(pins[1], px, 0, w, h)], L, W, { hgt: hg, col, pin1: [-L / 2 - 0.45, 0] }); }
+  // SOT-23 family (pins counter-clockwise from top-left)
+  function sot(n, ref, val, map) {
+    const x = 1.1375, w = 1.325, h = 0.6, P = [];
+    if (n === 3) { P.push(pad(map[1], -x, -0.95, w, h), pad(map[2], -x, 0.95, w, h), pad(map[3], x, 0, w, h)); }
+    else { [-0.95, 0, 0.95].forEach((y, i) => P.push(pad(map[i + 1], -x, y, w, h))); if (n === 5) P.push(pad(map[4], x, 0.95, w, h), pad(map[5], x, -0.95, w, h)); else [0.95, 0, -0.95].forEach((y, i) => P.push(pad(map[i + 4], x, y, w, h))); }
+    return FP(ref, val, P, 1.6, 2.9, { hgt: 1.0, pin1: [-x, -1.75] });
+  }
+  function sot223(ref, val, map) { const P = [-2.3, 0, 2.3].map((y, i) => pad(map[i + 1], -3.15, y, 2.0, 1.5)); P.push(pad(map[4], 3.15, 0, 2.0, 3.8)); return FP(ref, val, P, 3.5, 6.5, { hgt: 1.6, pin1: [-4.6, -2.3] }); }
+  // dual-row gull-wing: SOIC (1.27), TSSOP (0.65); pin 1 top-left, counter-clockwise
+  function dual(n, pitch, x, w, h, bw, bh, ref, val, map, ep) {
+    const half = n / 2, y0 = -(half - 1) * pitch / 2, P = [];
+    for (let i = 0; i < half; i++) P.push(pad(map[i + 1], -x, y0 + i * pitch, w, h, { fine: pitch <= 0.65 }));
+    for (let i = 0; i < half; i++) P.push(pad(map[half + i + 1], x, -y0 - i * pitch, w, h, { fine: pitch <= 0.65 }));
+    if (ep) P.push(pad(map.EP, 0, 0, ep[0], ep[1]));
+    return FP(ref, val, P, bw, bh, { hgt: 1.5, pin1: [-x - w / 2 - 0.35, y0] });
+  }
+  const soic8 = (ref, val, map, ep) => dual(8, 1.27, 2.475, 1.95, 0.6, 3.9, 4.9, ref, val, map, ep);
+  const tssop8 = (ref, val, map) => dual(8, 0.65, 2.85, 1.5, 0.42, 3.0, 4.4, ref, val, map);
+  // QFN: n pins per side, pitch p, body s; numbering CCW from top-left going down the left side
+  function qfn(nps, p, s, ref, val, map, ep) {
+    const off = (nps - 1) * p / 2, c = s / 2 - 0.05, L = 0.8, W = p * 0.5, P = []; let k = 1;
+    for (let i = 0; i < nps; i++) P.push(pad(map[k++], -c, -off + i * p, L, W, { fine: true }));
+    for (let i = 0; i < nps; i++) P.push(pad(map[k++], -off + i * p, c, W, L, { fine: true }));
+    for (let i = 0; i < nps; i++) P.push(pad(map[k++], c, off - i * p, L, W, { fine: true }));
+    for (let i = 0; i < nps; i++) P.push(pad(map[k++], off - i * p, -c, W, L, { fine: true }));
+    if (ep) P.push(pad(map.EP, 0, 0, ep, ep));
+    return FP(ref, val, P, s, s, { hgt: 0.9, pin1: [-c - 0.7, -off] });
+  }
+  // ---------- connectors ----------
+  function usbC(ref) { // HRO TYPE-C-31-M-12 (16P), LCSC C165948 — signal row + 4 shell legs
+    const S = [['GND', -3.25, 0.6], ['VBUS', -2.45, 0.6], [null, -1.75, 0.3], ['CC1', -1.25, 0.3], ['DN', -0.75, 0.3], ['DP', -0.25, 0.3], ['DN', 0.25, 0.3], ['DP', 0.75, 0.3], [null, 1.25, 0.3], ['CC2', 1.75, 0.3], ['VBUS', 2.45, 0.6], ['GND', 3.25, 0.6]];
+    const P = S.map(([p, x, w]) => pad(p, x, -3.2, w, 1.45, { fine: w < 0.45 }));
+    [[-4.32, -2.6], [4.32, -2.6], [-4.32, 1.58], [4.32, 1.58]].forEach(([x, y]) => P.push(tht('GND', x, y, 1.0, 0.65, { h: 2.0, sh: 'o' })));
+    return FP(ref, 'USB-C 16P', P, 8.94, 7.3, { hgt: 3.2, col: '#c9ccd1' });
+  }
+  function microUsb(ref) { // U254-051N-4BH806 (C10418): 5 signal pads 0.65 pitch + 4 anchor pads
+    const P = ['VBUS', 'DN', 'DP', 'ID', 'GND'].map((p, i) => pad(p === 'ID' ? null : p, -1.3 + i * 0.65, -2.7, 0.4, 1.35, { fine: true }));
+    [[-3.1, -2.45, 2.1, 1.6], [3.1, -2.45, 2.1, 1.6], [-1.2, 0.0, 1.9, 1.9], [1.2, 0.0, 1.9, 1.9]].forEach(([x, y, w, h]) => P.push(pad('GND', x, y, w, h)));
+    return FP(ref, 'MICRO-USB', P, 7.5, 5.0, { hgt: 2.6, col: '#c9ccd1' });
+  }
+  const jstPH2 = ref => FP(ref, 'JST-PH 2P', [pad('POS', -1, -2.3, 1.0, 3.0), pad('NEG', 1, -2.3, 1.0, 3.0), pad(null, -3.35, 2.1, 1.6, 3.0), pad(null, 3.35, 2.1, 1.6, 3.0)], 6.0, 4.8, { hgt: 4.0, col: '#f2f0e6', pin1: [-1, -4.3] });
+  const jstSH4 = ref => FP(ref, 'JST-SH 4P', ['GND', 'VCC', 'SDA', 'SCL'].map((p, i) => pad(p, -1.5 + i, -1.6, 0.6, 1.55)).concat([pad(null, -2.8, 1.25, 1.2, 1.8), pad(null, 2.8, 1.25, 1.2, 1.8)]), 6.0, 4.25, { hgt: 2.9, col: '#f2f0e6', pin1: [-1.5, -2.8] });
+  const dcJack = ref => ({ k: 'smd', ref, val: 'DC-005', cls: 'part', pads: [tht('VPOS', 0, -6, 3.0, 1.8, { h: 2.0, sh: 'o' }), tht('GND', 0, 0, 3.0, 1.8, { h: 2.0, sh: 'o' }), tht('GND', 4.7, -3, 2.0, 1.8, { h: 3.0, sh: 'o' })], box: [-4.8, -8, 6, 6.5], silk: [rect(-4.5, -7.6, 4.5, 6.2)], m: { hgt: 6.5, bw: 9, bd: 13.8 } });
+  const cr2032 = ref => FP(ref, 'CR2032 HOLDER', [pad('POS', -14.6, 0, 2.5, 5.1), pad('POS', 14.6, 0, 2.5, 5.1), pad('NEG', 0, 0, 10, 10)], 25, 21, { hgt: 4.2, col: '#2b2d31' });
+  const term2 = ref => ({ k: 'smd', ref, val: 'TERM 5.08', cls: 'part', pads: [tht('P1', -2.54, 0, 2.6, 1.3, { sh: 's' }), tht('P2', 2.54, 0, 2.6, 1.3)], box: [-5.3, -4.2, 5.3, 4.2], silk: [rect(-5.1, -4, 5.1, 4)], m: { hgt: 10, col: '#2c7a3f', bw: 10.2, bd: 8 } });
+  const tact = ref => FP(ref, 'TACT 6x6', [pad('COM', -3.975, -2.25, 1.55, 1.3), pad('NO', -3.975, 2.25, 1.55, 1.3), pad('COM', 3.975, -2.25, 1.55, 1.3), pad('NO', 3.975, 2.25, 1.55, 1.3)], 6.0, 6.0, { hgt: 3.5 });
+  const hdr = (ref, val, pins) => ({ k: 'smd', ref, val, cls: 'part', pads: pins.map((p, i) => tht(p, -(pins.length - 1) * 1.27 + i * 2.54, 0, 1.7, 1.0, { sh: i ? 'c' : 's' })), box: [-pins.length * 1.27 - 0.3, -1.6, pins.length * 1.27 + 0.3, 1.6], silk: [rect(-pins.length * 1.27, -1.27, pins.length * 1.27, 1.27)], m: { hgt: 2.5, bw: pins.length * 2.54, bd: 2.54 } });
+
+  // ---------- registry ----------
+  const PART = {};   // id → { fp: c => footprint, lcsc, mpn }
+  const deep = o => JSON.parse(JSON.stringify(o));
+  function clone(id, base, cat, name, sub, fp, info, extra) {
+    const b = COMPONENT_CATALOG[base], e = EXT[base]; if (!b || !e) return;
+    COMPONENT_CATALOG[id] = Object.assign(deep({ pins: b.pins, defaultState: b.defaultState || {} }), { type: id, category: cat, name, subtitle: sub, icon: b.icon, color: b.color, width: b.width });
+    EXT[id] = Object.assign({}, e, extra || {}); PART[id] = Object.assign({ fp }, info || {});
+    if ((EXT[id].sel || []).some(x => x.k === 'pkg')) COMPONENT_CATALOG[id].defaultState.pkg = 1;
+  }
+  function fresh(id, cat, name, sub, icon, color, L, R, o, fp, info) {
+    const pl = (s, side) => s ? s.split(',').map(x => { const q = x.split('='); return { id: q[0], label: q[1] || q[0], side, role: 'x' }; }) : [];
+    COMPONENT_CATALOG[id] = { type: id, category: cat, name, subtitle: sub, icon, color, width: 185, defaultState: (o && o.state) || {}, pins: pl(L, 'left').concat(pl(R, 'right')) };
+    EXT[id] = o || {}; PART[id] = Object.assign({ fp }, info || {});
+  }
+  const pkgSel = (e, def) => (e.sel || []).concat([{ k: 'pkg', l: 'الحزمة (Package)', o: PKGS.map((p, i) => [p, i]) }]);
+  const P_ = s => PKGS[s.pkg == null ? 1 : s.pkg] || '0603';
+
+  // passives
+  clone('smd_res', 'res_e12', CAT.P, 'مقاومة SMD', '0402 / 0603 / 0805 / 1206', c => chip(P_(c.state), 'R', typeof pcbFmtR === 'function' ? pcbFmtR(c.state.ohms) : 'R'), { mpn: s => 'RES ' + P_(s), lcsc: s => P_(s) === '0603' ? ({ 1e4: 'C25804', 1e3: 'C21190' })[s.ohms] || '' : '' }, { sel: pkgSel(EXT.res_e12), state: Object.assign({}, EXT.res_e12.state, { pkg: 1 }) });
+  clone('smd_cap', 'cap_ceramic', CAT.P, 'مكثف سيراميك MLCC', '0402 / 0603 / 0805 / 1206', c => chip(P_(c.state), 'C', typeof pcbFmtC === 'function' ? pcbFmtC(c.state.F) : 'C', null, '#c8a16b'), { mpn: s => 'MLCC ' + P_(s), lcsc: s => P_(s) === '0603' ? ({ 1e-7: 'C14663', 1e-6: 'C15849', 1e-5: 'C19702' })[s.F] || '' : '' }, { sel: pkgSel(EXT.cap_ceramic) });
+  clone('smd_cap_tant', 'cap_tant', CAT.P, 'مكثف تنتالوم SMD', 'Case A (3216) / B (3528)', c => (c.state.pkg | 0) >= 2 ? two('C', 'TANT-B', ['P1', 'P2'], 1.55, 1.6, 2.4, 3.5, 2.8, 1.9, '#d6a21e') : two('C', 'TANT-A', ['P1', 'P2'], 1.35, 1.4, 1.5, 3.2, 1.6, 1.6, '#d6a21e'), { mpn: () => 'TANTALUM' });
+  [['red', 'أحمر', 'C2286'], ['green', 'أخضر', 'C72043'], ['blue', 'أزرق', 'C72041'], ['white', 'أبيض', 'C2290']].forEach(([k, n, l]) => clone('smd_led_' + k, 'led_' + k, CAT.P, 'LED ' + n + ' SMD', '0603 / 0805', c => chip(P_(c.state), 'D', 'LED', ['K', 'A'], { red: '#ef4444', green: '#22c55e', blue: '#3b82f6', white: '#e6e9ee' }[k]), { mpn: s => 'LED ' + P_(s), lcsc: s => P_(s) === '0603' ? l : '' }, { sel: pkgSel(EXT['led_' + k]) }));
+  clone('smd_1n4148w', 'd_1n4148', CAT.P, 'دايود 1N4148W', 'SOD-123 إشارة', () => two('D', '1N4148W', ['K', 'A'], 1.635, 0.91, 1.22, 2.7, 1.6, 1.1), { mpn: () => '1N4148W', lcsc: () => 'C81598' });
+  clone('smd_b5819w', 'd_schottky', CAT.P, 'شوتكي B5819W', 'SOD-123 1A', () => two('D', 'B5819W', ['K', 'A'], 1.635, 0.91, 1.22, 2.7, 1.6, 1.1), { mpn: () => 'B5819W', lcsc: () => 'C8598' });
+  clone('smd_zener', 'd_zener', CAT.P, 'زينر MMSZ SMD', 'SOD-123', () => two('D', 'MMSZ', ['K', 'A'], 1.635, 0.91, 1.22, 2.7, 1.6, 1.1), { mpn: s => 'MMSZ' + s.vz + 'V' });
+  clone('smd_fuse', 'fuse', CAT.P, 'فيوز قابل للاستعادة PTC', '1206', () => chip('1206', 'F', 'PTC'), { mpn: s => 'PTC 1206 ' + s.rating + 'A' });
+  clone('smd_ind', 'ind', CAT.P, 'ملف قدرة SMD', '4×4 مم (للمحولات)', () => two('L', 'IND 4x4', ['P1', 'P2'], 1.65, 1.5, 3.6, 4.0, 4.0, 1.8, '#3a3d42'), { mpn: () => 'POWER IND 4x4' });
+  // transistors & ICs
+  clone('smd_mmbt3904', 'npn_2n3904', CAT.I, 'NPN MMBT3904', 'SOT-23', () => sot(3, 'Q', 'MMBT3904', { 1: 'B', 2: 'E', 3: 'C' }), { mpn: () => 'MMBT3904', lcsc: () => 'C20526' });
+  clone('smd_mmbt3906', 'pnp_2n3906', CAT.I, 'PNP MMBT3906', 'SOT-23', () => sot(3, 'Q', 'MMBT3906', { 1: 'B', 2: 'E', 3: 'C' }), { mpn: () => 'MMBT3906', lcsc: () => 'C2940' });
+  clone('smd_2n7002', 'mos_2n7000', CAT.I, 'موسفت 2N7002', 'SOT-23 N-ch', () => sot(3, 'Q', '2N7002', { 1: 'G', 2: 'S', 3: 'D' }), { mpn: () => '2N7002', lcsc: () => 'C8545' });
+  clone('smd_ao3400', 'mos_irlz44n', CAT.I, 'موسفت AO3400A', 'SOT-23 N-ch 5.8A Logic', () => sot(3, 'Q', 'AO3400A', { 1: 'G', 2: 'S', 3: 'D' }), { mpn: () => 'AO3400A', lcsc: () => 'C20917' });
+  clone('smd_ao3401', 'mos_irf9540', CAT.I, 'موسفت AO3401A', 'SOT-23 P-ch (حماية القطبية)', () => sot(3, 'Q', 'AO3401A', { 1: 'G', 2: 'S', 3: 'D' }), { mpn: () => 'AO3401A', lcsc: () => 'C15127' });
+  clone('smd_ne555', 'timer_555', CAT.I, 'NE555 SMD', 'SOIC-8', () => soic8('U', 'NE555', { 1: 'GND', 2: 'TRIG', 3: 'OUT', 4: 'RESET', 5: 'CTRL', 6: 'THR', 7: 'DIS', 8: 'VCC' }), { mpn: () => 'NE555DR' });
+  clone('smd_lm358', 'opamp_lm358', CAT.I, 'مكبر LM358 SMD', 'SOIC-8 (القناة A)', () => soic8('U', 'LM358', { 1: 'OUT', 2: 'INN', 3: 'INP', 4: 'GND', 8: 'VCC' }), { mpn: () => 'LM358DR', lcsc: () => 'C7950' });
+  clone('smd_lm393', 'cmp_lm393', CAT.I, 'مقارن LM393 SMD', 'SOIC-8 (القناة A)', () => soic8('U', 'LM393', { 1: 'OUT', 2: 'INN', 3: 'INP', 4: 'GND', 8: 'VCC' }), { mpn: () => 'LM393DR', lcsc: () => 'C7955' });
+  clone('smd_pc817', 'opto_pc817', CAT.I, 'عازل ضوئي PC817 SMD', 'SOP-4', () => dual(4, 2.54, 3.6, 1.9, 1.3, 4.6, 4.0, 'U', 'PC817S', { 1: 'A', 2: 'K', 3: 'E', 4: 'C' }), { mpn: () => 'PC817 SMD' });
+
+  // ---------- power bank & charging ----------
+  const reg = (out, drop) => (c, A, pv) => { const vin = pv.VIN || 0; if (vin > out * 0.6) A.S(c, 'VOUT', Math.max(0, Math.min(out, vin - drop)), 0.3); };
+  clone('pwr_ams1117', 'reg_ams1117', CAT.W, 'منظم AMS1117-3.3', 'SOT-223 LDO 1A', () => sot223('U', 'AMS1117-3.3', { 1: 'GND', 2: 'OUT', 3: 'IN', 4: 'OUT' }), { mpn: () => 'AMS1117-3.3', lcsc: () => 'C6186' });
+  fresh('pwr_me6211', CAT.W, 'منظم ME6211 3.3V', 'SOT-23-5 LDO 500mA منخفض الاستهلاك', 'fa-bolt', 'emerald', 'VIN,GND,CE', 'VOUT', { gnd: 'GND', stamp2: reg(3.3, 0.1), status: c => 'VOUT=' + (c.pinVoltages.VOUT || 0).toFixed(2) + 'V' }, () => sot(5, 'U', 'ME6211C33', { 1: 'VIN', 2: 'GND', 3: 'CE', 4: null, 5: 'VOUT' }), { mpn: () => 'ME6211C33M5G-N', lcsc: () => 'C82942' });
+  fresh('pwr_tp4056', CAT.W, 'شاحن TP4056 (شريحة)', 'ESOP-8 شحن ليثيوم 1A', 'fa-car-battery', 'emerald', 'VCC,GND,PROG,TEMP,CE', 'BAT,CHRG,STDBY', { gnd: 'GND', stamp2: (c, A, pv) => { if ((pv.VCC || 0) >= 4.5) A.S(c, 'BAT', 4.2, 0.5); }, status: c => (c.pinVoltages.VCC || 0) >= 4.5 ? 'يشحن ← BAT 4.2V' : 'لا يوجد دخل 5V' }, () => soic8('U', 'TP4056', { 1: 'TEMP', 2: 'PROG', 3: 'GND', 4: 'VCC', 5: 'BAT', 6: 'STDBY', 7: 'CHRG', 8: 'CE', EP: 'GND' }, [2.4, 3.1]), { mpn: () => 'TP4056', lcsc: () => 'C16581' });
+  fresh('pwr_ip5306', CAT.W, 'IP5306 باور بانك (شحن + رفع 5V)', 'ESOP-8 2.1A', 'fa-battery-full', 'emerald', 'VIN,GND,KEY,LED1,LED2,LED3', 'VOUT,BAT,SW', { gnd: 'GND', stamp2: (c, A, pv) => { if ((pv.VIN || 0) >= 4.5) A.S(c, 'BAT', 4.2, 0.5); if ((pv.BAT || 0) >= 3.0) A.S(c, 'VOUT', 5.1, 0.15); }, status: c => 'BAT=' + (c.pinVoltages.BAT || 0).toFixed(2) + 'V  VOUT=' + (c.pinVoltages.VOUT || 0).toFixed(2) + 'V' }, () => soic8('U', 'IP5306', { 1: 'VIN', 2: 'LED1', 3: 'LED2', 4: 'LED3', 5: 'KEY', 6: 'BAT', 7: 'SW', 8: 'VOUT', EP: 'GND' }, [2.4, 3.1]), { mpn: () => 'IP5306' });
+  fresh('pwr_mt3608', CAT.W, 'رافع جهد MT3608 (شريحة)', 'SOT-23-6 Boost 2A', 'fa-arrow-up-right-dots', 'emerald', 'IN,GND,EN,FB', 'SW', { gnd: 'GND', status: () => 'للتصميم: يحتاج ملفاً وشوتكي ومقسّم جهد على FB' }, () => sot(6, 'U', 'MT3608', { 1: 'SW', 2: 'GND', 3: 'FB', 4: 'EN', 5: 'IN', 6: null }), { mpn: () => 'MT3608', lcsc: () => 'C84817' });
+  fresh('pwr_dw01a', CAT.W, 'حماية بطارية DW01A', 'SOT-23-6 حماية شحن/تفريغ/قصر', 'fa-shield-halved', 'emerald', 'VCC,GND,CS', 'OD,OC,TD', { gnd: 'GND' }, () => sot(6, 'U', 'DW01A', { 1: 'OD', 2: 'CS', 3: 'OC', 4: 'TD', 5: 'VCC', 6: 'GND' }), { mpn: () => 'DW01A' });
+  fresh('pwr_fs8205a', CAT.W, 'موسفت مزدوج FS8205A', 'TSSOP-8 لدائرة حماية البطارية', 'fa-toggle-on', 'emerald', 'S1,G1', 'S2,G2,D', { res: [{ a: 'S1', b: 'S2', r: () => 0.05 }] }, () => tssop8('Q', 'FS8205A', { 1: 'D', 2: 'S1', 3: 'S1', 4: 'G1', 5: 'G2', 6: 'S2', 7: 'S2', 8: 'D' }), { mpn: () => 'FS8205A' });
+  clone('pwr_ss34', 'd_schottky', CAT.W, 'شوتكي SS34 (3A)', 'SMA لمحولات الرفع', () => two('D', 'SS34', ['K', 'A'], 2.0, 2.5, 1.7, 4.3, 2.6, 2.1), { mpn: () => 'SS34', lcsc: () => 'C8678' }, { leds: [{ a: 'A', k: 'K', vf: 0.45, g: 5, imax: 3.5 }] });
+  // ---------- connectors ----------
+  const src = (pin, v) => (c, A) => A.S(c, pin, c.state.v || v, 0.05);
+  fresh('con_usbc', CAT.C, 'منفذ USB-C', 'شحن ودخل 5V (16P)', 'fa-plug', 'sky', 'VBUS,GND', 'CC1,CC2,DP,DN', { gnd: 'GND', state: { v: 5 }, stamp2: src('VBUS', 5) }, c => usbC('J'), { mpn: () => 'TYPE-C-31-M-12', lcsc: () => 'C165948', verify: 1 });
+  fresh('con_microusb', CAT.C, 'منفذ Micro-USB', 'دخل 5V', 'fa-plug', 'sky', 'VBUS,GND', 'DP,DN', { gnd: 'GND', state: { v: 5 }, stamp2: src('VBUS', 5) }, c => microUsb('J'), { mpn: () => 'U254-051N-4BH806', lcsc: () => 'C10418', verify: 1 });
+  fresh('con_dcjack', CAT.C, 'مقبس DC 5.5×2.1', 'دخل محوّل 5–12V', 'fa-plug-circle-bolt', 'sky', 'VPOS', 'GND', { gnd: 'GND', state: { v: 12 }, sel: [{ k: 'v', l: 'جهد المحوّل', o: [['5V', 5], ['9V', 9], ['12V', 12]] }], stamp2: src('VPOS', 12) }, c => dcJack('J'), { mpn: () => 'DC-005', verify: 1 });
+  fresh('con_jst_ph2', CAT.C, 'موصل بطارية JST-PH 2P', '2.0 مم SMD (ليثيوم)', 'fa-battery-half', 'sky', 'POS', 'NEG', {}, c => jstPH2('J'), { mpn: () => 'S2B-PH-SM4-TB', verify: 1 });
+  fresh('con_jst_sh4', CAT.C, 'موصل Qwiic / JST-SH 4P', '1.0 مم I2C', 'fa-link', 'sky', 'GND,VCC', 'SDA,SCL', {}, c => jstSH4('J'), { mpn: () => 'SM04B-SRSS-TB', verify: 1 });
+  fresh('con_cr2032', CAT.C, 'حامل بطارية CR2032', 'SMD 3V', 'fa-circle', 'sky', 'POS', 'NEG', { gnd: 'NEG', stamp2: src('POS', 3.0) }, c => cr2032('BT'), { mpn: () => 'CR2032 HOLDER SMD', verify: 1 });
+  fresh('con_term2', CAT.C, 'ترمينال براغي 2P', '5.08 مم', 'fa-grip-lines-vertical', 'sky', 'P1', 'P2', {}, c => term2('J'), { mpn: () => 'KF301-5.0-2P' });
+  clone('con_tact', 'sw_limit', CAT.C, 'زر لمس SMD 6×6', 'Tactile momentary', () => tact('SW'), { mpn: () => 'TS-1187A' });
+  // ---------- medical / wearable ----------
+  fresh('med_ad8232', CAT.M, 'مضخم تخطيط القلب AD8232 (ECG)', 'مديول 3 أقطاب + إشارة تناظرية', 'fa-heart-pulse', 'crimson', 'GND,3V3', 'OUTPUT,LOM,LOP,SDN', { gnd: 'GND', state: { bpm: 72, lead: true }, vals: [{ k: 'bpm', l: 'نبض القلب', min: 40, max: 180, u: 'bpm' }], sel: [{ k: 'lead', l: 'الأقطاب', o: [['موصولة', true], ['مفصولة', false]] }],
+    stamp2: (c, A, pv, s) => { const v3 = pv['3V3'] || 0; if (v3 < 2.0) return; const t = (performance.now() / 1000) * (s.bpm || 72) / 60 % 1, q = t < 0.05 ? -0.1 : t < 0.08 ? 1.0 : t < 0.11 ? -0.25 : t > 0.3 && t < 0.42 ? 0.3 * Math.sin((t - 0.3) / 0.12 * Math.PI) : 0; A.S(c, 'OUTPUT', s.lead === false ? v3 : v3 / 2 + q * 0.6, 200); A.S(c, 'LOM', s.lead === false ? v3 : 0, 200); A.S(c, 'LOP', s.lead === false ? v3 : 0, 200); },
+    status: c => c.state.lead === false ? 'الأقطاب مفصولة (LO+/LO− = HIGH)' : 'ECG ' + (c.state.bpm || 72) + ' bpm' }, c => hdr('U', 'AD8232', ['GND', '3V3', 'OUTPUT', 'LOM', 'LOP', 'SDN']), { mpn: () => 'AD8232 MODULE' });
+  // MPU6050: keep the real sensor type (the code libraries look it up by type) and offer an IC footprint
+  if (EXT.mpu6050) EXT.mpu6050.sel = (EXT.mpu6050.sel || []).concat([{ k: 'pkg', l: 'بصمة PCB', o: [['مديول GY-521', 0], ['شريحة QFN-24 (SMD)', 1]] }]);
+  const MPU = c => qfn(6, 0.5, 4, 'U', 'MPU-6050', { 8: 'VCC', 13: 'VCC', 18: 'GND', 23: 'SCL', 24: 'SDA', 9: 'GND', 11: 'GND' });
+
+  const PKGNAME = (t, s, f) => /^smd_(res|cap|led_)/.test(t) ? P_(s) : t === 'smd_ntc' ? '0603' : t === 'smd_crystal' ? 'SMD3225-4P' : t === 'smd_ws2812b' ? 'SMD5050' : t === 'ic_ch340c' ? 'SOP-16' : t === 'ic_atmega328p' ? 'TQFP-32' : t === 'mod_wroom32' ? 'MODULE-38' : t === 'pwr_ht7333' ? 'SOT-89' : t === 'smd_fuse' ? '1206' : /^smd_(1n4148w|b5819w|zener)$/.test(t) ? 'SOD-123' : t === 'pwr_ss34' ? 'SMA' : /^smd_(mmbt|2n7002|ao340)/.test(t) ? 'SOT-23' : t === 'pwr_me6211' ? 'SOT-23-5' : /^pwr_(mt3608|dw01a)$/.test(t) ? 'SOT-23-6' : t === 'pwr_ams1117' ? 'SOT-223' : /^smd_(ne555|lm358|lm393)$/.test(t) ? 'SOIC-8' : /^pwr_(tp4056|ip5306)$/.test(t) ? 'ESOP-8' : t === 'pwr_fs8205a' ? 'TSSOP-8' : t === 'smd_pc817' ? 'SOP-4' : f.val;
+  // ---------- phase 2: more parts ----------
+  function qfp(nps, p, c, L, W, s, ref, val, map, ep) { // QFP/TQFP: pin 1 top of left side, counter-clockwise
+    const off = (nps - 1) * p / 2, P = []; let k = 1, fine = p <= 0.65;
+    for (let i = 0; i < nps; i++) P.push(pad(map[k++], -c, -off + i * p, L, W, { fine }));
+    for (let i = 0; i < nps; i++) P.push(pad(map[k++], -off + i * p, c, W, L, { fine }));
+    for (let i = 0; i < nps; i++) P.push(pad(map[k++], c, off - i * p, L, W, { fine }));
+    for (let i = 0; i < nps; i++) P.push(pad(map[k++], off - i * p, -c, W, L, { fine }));
+    if (ep) P.push(pad(map.EP, 0, 0, ep, ep));
+    return FP(ref, val, P, s, s, { hgt: 1.2, pin1: [-c - L / 2 - 0.4, -off] });
+  }
+  const NOSIM = { status: () => 'للتصميم والتصنيع (بدون محاكاة)' };
+  fresh('smd_crystal', CAT.P, 'كريستال 16MHz SMD', '3225 (4 أطراف)', 'fa-wave-square', 'violet', 'X1,GND', 'X2', Object.assign({ res: [{ a: 'X1', b: 'X2', r: () => 1e9 }] }, NOSIM), () => FP('Y', '16MHZ 3225', [pad('X1', -1.1, 0.8, 1.4, 1.2), pad('GND', 1.1, 0.8, 1.4, 1.2), pad('X2', 1.1, -0.8, 1.4, 1.2), pad('GND', -1.1, -0.8, 1.4, 1.2)], 3.2, 2.5, { hgt: 0.8, col: '#c9ccd1', pin1: [-2.2, 0.8] }), { mpn: () => 'CRYSTAL 16MHz 3225' });
+  clone('smd_ntc', 'ntc', CAT.P, 'ثرمستور NTC 10K SMD', '0603 لقياس حرارة البطارية', () => chip('0603', 'RT', 'NTC10K', null, '#3a3d42'), { mpn: () => 'NTC 10K 0603' });
+  fresh('smd_ws2812b', CAT.P, 'LED ذكي WS2812B', '5050 RGB قابل للتسلسل', 'fa-palette', 'crimson', 'VDD,GND,DIN', 'DOUT', NOSIM, () => FP('D', 'WS2812B', [pad('VDD', -2.45, -1.6, 1.5, 1.0), pad('DOUT', -2.45, 1.6, 1.5, 1.0), pad('GND', 2.45, 1.6, 1.5, 1.0), pad('DIN', 2.45, -1.6, 1.5, 1.0)], 5.0, 5.0, { hgt: 1.6, col: '#e6e9ee', pin1: [-3.6, -1.6] }), { mpn: () => 'WS2812B-5050', lcsc: () => 'C114586' });
+  fresh('ic_ch340c', CAT.I, 'محوّل USB-تسلسلي CH340C', 'SOP-16 (بدون كريستال)', 'fa-usb', 'violet', 'VCC,GND,V3,UDP,UDN', 'TXD,RXD,DTR,RTS', NOSIM, () => dual(16, 1.27, 2.475, 1.95, 0.6, 3.9, 9.9, 'U', 'CH340C', { 1: 'GND', 2: 'TXD', 3: 'RXD', 4: 'V3', 5: 'UDP', 6: 'UDN', 7: null, 8: null, 9: null, 10: null, 11: null, 12: null, 13: 'DTR', 14: 'RTS', 15: null, 16: 'VCC' }), { mpn: () => 'CH340C', lcsc: () => 'C84681' });
+  fresh('ic_atmega328p', CAT.I, 'متحكم ATmega328P-AU (شريحة)', 'TQFP-32 قلب أردوينو', 'fa-microchip', 'violet', 'VCC,GND,AVCC,AREF,RESET,XTAL1,XTAL2,PC0,PC1,PC2,PC3,PC4,PC5,ADC6,ADC7', 'PD0,PD1,PD2,PD3,PD4,PD5,PD6,PD7,PB0,PB1,PB2,PB3,PB4,PB5', NOSIM,
+    () => qfp(8, 0.8, 4.1625, 1.475, 0.55, 7, 'U', 'ATMEGA328P-AU', { 1: 'PD3', 2: 'PD4', 3: 'GND', 4: 'VCC', 5: 'GND', 6: 'VCC', 7: 'XTAL1', 8: 'XTAL2', 9: 'PD5', 10: 'PD6', 11: 'PD7', 12: 'PB0', 13: 'PB1', 14: 'PB2', 15: 'PB3', 16: 'PB4', 17: 'PB5', 18: 'AVCC', 19: 'ADC6', 20: 'AREF', 21: 'GND', 22: 'ADC7', 23: 'PC0', 24: 'PC1', 25: 'PC2', 26: 'PC3', 27: 'PC4', 28: 'PC5', 29: 'RESET', 30: 'PD0', 31: 'PD1', 32: 'PD2' }), { mpn: () => 'ATMEGA328P-AU', lcsc: () => 'C14877' });
+  const WR = { 1: 'GND', 2: '3V3', 3: 'EN', 4: 'VP', 5: 'VN', 6: 'IO34', 7: 'IO35', 8: 'IO32', 9: 'IO33', 10: 'IO25', 11: 'IO26', 12: 'IO27', 13: 'IO14', 14: 'IO12', 15: 'GND', 16: 'IO13', 17: null, 18: null, 19: null, 20: null, 21: null, 22: null, 23: 'IO15', 24: 'IO2', 25: 'IO0', 26: 'IO4', 27: 'IO16', 28: 'IO17', 29: 'IO5', 30: 'IO18', 31: 'IO19', 32: null, 33: 'IO21', 34: 'RXD0', 35: 'TXD0', 36: 'IO22', 37: 'IO23', 38: 'GND', EP: 'GND' };
+  fresh('mod_wroom32', CAT.I, 'موديول ESP32-WROOM-32E', 'SMD قابل للحام مباشرة (WiFi + BLE)', 'fa-wifi', 'violet', '3V3,GND,EN,IO0,RXD0,TXD0,VP,VN,IO34,IO35,IO32,IO33,IO25,IO26', 'IO27,IO14,IO12,IO13,IO15,IO2,IO4,IO16,IO17,IO5,IO18,IO19,IO21,IO22,IO23', NOSIM,
+    () => { const P = []; for (let i = 1; i <= 14; i++) P.push(pad(WR[i], -8.75, -6.0 + (i - 1) * 1.27, 1.5, 0.9)); for (let i = 15; i <= 24; i++) P.push(pad(WR[i], -5.715 + (i - 15) * 1.27, 12.0, 0.9, 1.5)); for (let i = 25; i <= 38; i++) P.push(pad(WR[i], 8.75, 10.51 - (i - 25) * 1.27, 1.5, 0.9)); P.push(pad('GND', -1.0, 2.2, 4.0, 4.0)); const f = FP('U', 'ESP32-WROOM-32E', P, 18, 25.5, { hgt: 3.1, col: '#b9bcc2', pin1: [-9.9, -6.0] }); f.silk.push(rect(-9, -12.75, 9, -6.75)); return f; }, { mpn: () => 'ESP32-WROOM-32E-N4', verify: 1 });
+  fresh('pwr_ht7333', CAT.W, 'منظم HT7333 (3.3V)', 'SOT-89 تيار سكون 4µA', 'fa-bolt', 'emerald', 'VIN,GND', 'VOUT', { gnd: 'GND', stamp2: reg(3.3, 0.1), status: c => 'VOUT=' + (c.pinVoltages.VOUT || 0).toFixed(2) + 'V' }, () => FP('U', 'HT7333', [pad('GND', -1.5, 1.95, 0.6, 1.4), pad('VIN', 0, 1.95, 0.6, 1.4), pad('VOUT', 1.5, 1.95, 0.6, 1.4), pad('VIN', 0, -1.2, 2.0, 2.4)], 4.5, 2.5, { hgt: 1.5, pin1: [-1.5, 3.1] }), { mpn: () => 'HT7333-A SOT-89' });
+  fresh('con_usba', CAT.C, 'منفذ USB-A (مخرج)', 'أنثى — مخرج باور بانك', 'fa-plug', 'sky', 'VBUS,GND', 'DP,DN', NOSIM, () => ({ k: 'smd', ref: 'J', val: 'USB-A F', cls: 'part', pads: [tht('VBUS', -3.5, 0, 1.6, 0.92, { sh: 's' }), tht('DN', -1.0, 0, 1.6, 0.92), tht('DP', 1.0, 0, 1.6, 0.92), tht('GND', 3.5, 0, 1.6, 0.92), tht('GND', -6.57, 2.7, 3.0, 2.3), tht('GND', 6.57, 2.7, 3.0, 2.3)], box: [-8.3, -2, 8.3, 12], silk: [rect(-7.4, -1.5, 7.4, 11.5)], m: { hgt: 7, col: '#c9ccd1', bw: 14.8, bd: 13 } }), { mpn: () => 'USB-A 4P DIP', verify: 1 });
+  // ---------- hook the PCB engine ----------
+  if (typeof pcbFoot === 'function') {
+    const o = pcbFoot;
+    pcbFoot = function (c) {
+      try { if (PART[c.type]) { const f = PART[c.type].fp(c); f.lcsc = PART[c.type].lcsc ? PART[c.type].lcsc(c.state || {}) : ''; f.mpn = PART[c.type].mpn ? PART[c.type].mpn(c.state || {}) : f.val; f.verify = !!PART[c.type].verify; f.pkg = PKGNAME(c.type, c.state || {}, f); return f; }
+        if (c.type === 'esp32c3_supermini') { const L = ['5V', 'GND', '3V3', 'G4', 'G3', 'G2', 'G1', 'G0'], R = ['G5', 'G6', 'G7', 'SDA', 'SCL', 'G10', 'G20', 'G21'], P = []; L.forEach((p, i) => P.push(tht(p, -7.62, -8.89 + i * 2.54, 1.7, 1.0, { sh: i ? 'c' : 's', lab: p, ly: 0 }))); R.forEach((p, i) => P.push(tht(p, 7.62, -8.89 + i * 2.54, 1.7, 1.0, { lab: p === 'SDA' ? 'G8' : p === 'SCL' ? 'G9' : p, ly: 0 }))); return { k: 'smd', ref: 'U', val: 'ESP32-C3 SUPERMINI', cls: 'part', pads: P, box: [-9.3, -11.8, 9.3, 11.8], silk: [rect(-9, -11.3, 9, 11.3), rect(-3.6, -11.3, 3.6, -8.6)], m: { hgt: 3.2, col: '#1d3b8f', bw: 18, bd: 22.5 }, mpn: 'ESP32-C3 SuperMini', pkg: 'MODULE 18x22.5' }; }
+        if (c.type === 'mpu6050' && c.state && +c.state.pkg === 1) { const f = MPU(c); f.mpn = 'MPU-6050'; f.lcsc = 'C24112'; f.pkg = 'QFN-24 4x4'; return f; } } catch (e) { console.warn('smd fp', c.type, e); }
+      return o.apply(this, arguments);
+    };
+  }
+  // ---------- assembly pack: paste layer + Pick&Place + JLC BOM ----------
+  window.sparkSmdPack = function (D) {
+    const H = D.board.H, f = v => Math.round(v * 1e6), XY = (x, y) => `X${f(x)}Y${f(H - y)}`, n3 = v => (+v).toFixed(3), out = {}, one = PCB.layers === 1;
+    const paste = L => { const ap = {}, body = []; let n = 10, cur = ''; D.R.padList.forEach(o2 => { if (!o2.pd.smd || !o2.L.includes(L)) return; const w = Math.max(0.1, o2.w - 0.05), h = Math.max(0.1, o2.hh - 0.05), k = `R,${n3(w)}X${n3(h)}`; if (!ap[k]) ap[k] = 'D' + n++; if (ap[k] !== cur) { body.push(ap[k] + '*'); cur = ap[k]; } body.push(`${XY(o2.x, o2.y)}D03*`); });
+      return `G04 SimLab solder paste*\n%TF.GenerationSoftware,SimLab,5.0*%\n%TF.FileFunction,Paste,${L === 0 ? 'Top' : 'Bot'}*%\n%TF.FilePolarity,Positive*%\n%FSLAX46Y46*%\n%MOMM*%\n%LPD*%\n${Object.keys(ap).map(d => `%ADD${ap[d].slice(1)}${d}*%`).join('\n')}\n${body.join('\n')}\nM02*\n`; };
+    out[one ? 'spark-pcb-B_Paste.gbp' : 'spark-pcb-F_Paste.gtp'] = paste(one ? 1 : 0);
+    const q = s => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"', smdParts = D.parts.filter(P => P.fp.pads.some(pd => pd.smd));
+    out['CPL-JLCPCB.csv'] = ['Designator,Mid X,Mid Y,Layer,Rotation'].concat(smdParts.map(P => [P.ref, n3(P.x) + 'mm', n3(H - P.y) + 'mm', one ? 'Bottom' : 'Top', ((360 - (P.r & 3) * 90) % 360)].map(q).join(','))).join('\r\n') + '\r\n';
+    const g = {}; D.parts.forEach(P => { const k = (P.fp.mpn || P.fp.val) + '|' + P.fp.val + '|' + (P.fp.k === 'smd' ? P.fp.val : P.fp.k); (g[k] = g[k] || { refs: [], c: /^smd_(res|cap)/.test(P.c.type) ? P.fp.val + ' ' + (P.fp.mpn || '') : /^smd_led_/.test(P.c.type) ? 'LED ' + P.c.type.slice(8).toUpperCase() + ' ' + (P.fp.pkg || '') : (P.fp.mpn || P.fp.val), fp: P.fp.pkg || P.fp.val, l: P.fp.lcsc || '', smd: P.fp.pads.some(pd => pd.smd) }).refs.push(P.ref); });
+    out['BOM-JLCPCB.csv'] = ['Comment,Designator,Footprint,LCSC Part #,Qty,Assembly'].concat(Object.values(g).map(r => [r.c, r.refs.join(','), r.fp, r.l, r.refs.length, r.smd ? 'SMT' : 'يدوي (THT)'].map(q).join(','))).join('\r\n') + '\r\n';
+    const ver = D.parts.filter(P => P.fp.verify).map(P => P.ref + ' (' + P.fp.val + ')');
+    out['ASSEMBLY-README.txt'] = 'SimLab — حزمة التجميع الكاملة\r\n\r\n- spark-pcb-*_Paste: طبقة معجون اللحام (Stencil) لعناصر SMD.\r\n- CPL-JLCPCB.csv: ملف Pick & Place (المواقع بالمليمتر من أسفل يسار اللوحة، الدوران عكس عقارب الساعة).\r\n- BOM-JLCPCB.csv: قائمة المواد بصيغة JLCPCB مع أرقام LCSC المقترحة.\r\n\r\nقبل الطلب: راجع أرقام LCSC وتوفرها، وتحقق من اتجاه الدوران في معاينة المصنع (تختلف نقطة الصفر بين القطع).\r\n' + (ver.length ? 'موصلات يجب مطابقة بصمتها مع datasheet القطعة المطلوبة قبل التصنيع: ' + ver.join('، ') + '\r\n' : '') + 'المسارات: إشارة ' + PCB_W.S + ' مم، قدرة ' + PCB_W.P + ' مم، الخلوص ' + PCB_CLR + ' مم، الفيا ' + PCB_VIA.d + '/' + PCB_VIA.dr + ' مم (ضمن قدرات JLCPCB/PCBWay القياسية).\r\n';
+    return out;
+  };
+  if (typeof pcbGerbers === 'function') {
+    const og = pcbGerbers;
+    pcbGerbers = function (D) {
+      const files = og.apply(this, arguments);
+      try { if (D.smd) { const ok = window.sparkAcc && sparkAcc.can && sparkAcc.can('smd'); if (ok) Object.assign(files, sparkSmdPack(D)); else files['ASSEMBLY-README.txt'] = 'حزمة التجميع الكاملة (Paste + Pick&Place + BOM لـ JLCPCB) متاحة في باقة المطوّر.\r\n'; } } catch (e) { console.warn('smd pack', e); }
+      return files;
+    };
+  }
+  // ---------- ready example boards ----------
+  addEventListener('load', () => setTimeout(() => {
+    if (typeof EXP !== 'function' || typeof EXAMPLES === 'undefined') return; const N0 = EXAMPLES.length;
+    EXP('🔋 لوحة SMD: باور بانك 5V بشريحة IP5306', [['con_usbc', 'j', 60, 60], ['pwr_ip5306', 'u', 360, 60], ['smd_ind', 'l', 640, 60, { L: 1e-6 }], ['bat_18650', 'b', 880, 60], ['smd_cap', 'c1', 360, 330, { F: 1e-5 }], ['smd_cap', 'c2', 620, 330, { F: 1e-5 }], ['smd_cap', 'c3', 880, 330, { F: 1e-5 }], ['smd_led_blue', 'd1', 60, 330], ['smd_led_blue', 'd2', 60, 450], ['smd_led_blue', 'd3', 60, 570], ['smd_res', 'r1', 200, 330, { ohms: 1000 }], ['smd_res', 'r2', 200, 450, { ohms: 1000 }], ['smd_res', 'r3', 200, 570, { ohms: 1000 }], ['con_tact', 'k', 360, 560], ['con_usba', 'o', 880, 560]],
+      'j.VBUS-u.VIN j.GND-u.GND u.SW-l.P1 l.P2-u.BAT u.BAT-b.POS b.NEG-u.GND c1.P1-u.VIN c1.P2-u.GND c2.P1-u.BAT c2.P2-u.GND c3.P1-u.VOUT c3.P2-u.GND u.LED1-r1.P1 r1.P2-d1.A d1.K-u.GND u.LED2-r2.P1 r2.P2-d2.A d2.K-u.GND u.LED3-r3.P1 r3.P2-d3.A d3.K-u.GND k.COM-u.KEY k.NO-u.GND o.VBUS-u.VOUT o.GND-u.GND',
+      '// باور بانك 5V: IP5306 يشحن خلية 18650 من USB-C ويرفع جهدها إلى 5.1V\n// افتح «تصميم PCB» لترى اللوحة الصغيرة، ثم صدّر حزمة التجميع الكاملة (Gerber + Paste + Pick&Place + BOM)\nvoid setup() {}\nvoid loop() {}');
+    EXP('❤️ لوحة SMD: جهاز قابل للارتداء لمراقبة القلب والحركة', [['esp32c3_supermini', 'e', 430, 60], ['med_ad8232', 'ecg', 80, 60], ['mpu6050', 'imu', 80, 330, { pkg: 1 }], ['pwr_me6211', 'reg', 780, 60], ['con_jst_ph2', 'bat', 780, 330], ['pwr_tp4056', 'chg', 780, 520], ['con_usbc', 'usb', 1060, 520], ['smd_res', 'rp', 1060, 330, { ohms: 2000 }], ['smd_cap', 'c1', 1060, 60, { F: 1e-6 }], ['smd_cap', 'c2', 600, 330, { F: 1e-6 }]],
+      'usb.VBUS-chg.VCC usb.GND-chg.GND chg.PROG-rp.P1 rp.P2-chg.GND chg.CE-chg.VCC chg.BAT-bat.POS bat.NEG-chg.GND bat.POS-reg.VIN reg.CE-reg.VIN reg.GND-chg.GND c1.P1-reg.VOUT c1.P2-chg.GND reg.VOUT-e.3V3 e.GND-chg.GND e.3V3-ecg.3V3 e.GND-ecg.GND ecg.OUTPUT-e.G0 ecg.LOP-e.G2 ecg.LOM-e.G3 ecg.SDN-e.3V3 e.3V3-imu.VCC e.GND-imu.GND imu.SDA-e.SDA imu.SCL-e.SCL c2.P1-e.3V3 c2.P2-e.GND',
+      '// جهاز قابل للارتداء: تخطيط قلب AD8232 + حساس حركة MPU6050 + شحن ليثيوم TP4056\nint last = 0, peaks = 0; unsigned long t0 = 0;\nvoid setup() {\n  Serial.begin(115200); pinMode(2, INPUT); pinMode(3, INPUT); t0 = millis();\n}\nvoid loop() {\n  if (digitalRead(2) || digitalRead(3)) { Serial.println("الأقطاب غير موصولة"); delay(500); return; }\n  int v = analogRead(0);\n  if (v > 2600 && last <= 2600) peaks++;\n  last = v;\n  if (millis() - t0 >= 5000) { Serial.print("نبض القلب ≈ "); Serial.print(peaks * 12); Serial.println(" bpm"); peaks = 0; t0 = millis(); }\n  delay(4);\n}');
+    const E2 = (n, c, w, code) => EXP(n, c, w, code || '// لوحة للتصميم والتصنيع: افتح «تصميم PCB» ثم صدّر حزمة التجميع\nvoid setup() {}\nvoid loop() {}');
+    E2('🔋 لوحة SMD: شاحن ليثيوم USB-C مع حماية كاملة (TP4056 + DW01A + FS8205A)', [['con_usbc', 'usb', 60, 60], ['pwr_tp4056', 'chg', 340, 60], ['smd_res', 'rp', 340, 330, { ohms: 1200 }], ['smd_cap', 'c1', 60, 330, { F: 1e-5 }], ['smd_led_red', 'lc', 620, 330], ['smd_res', 'rc', 620, 450, { ohms: 1000 }], ['con_jst_ph2', 'bat', 620, 60], ['pwr_dw01a', 'dw', 900, 60], ['pwr_fs8205a', 'fs', 900, 330], ['smd_res', 'rv', 1180, 60, { ohms: 100 }], ['smd_cap', 'cv', 1180, 330, { F: 1e-7 }], ['smd_res', 'rs', 1180, 450, { ohms: 1000 }], ['con_term2', 'out', 340, 560]],
+      'usb.VBUS-chg.VCC usb.GND-chg.GND c1.P1-chg.VCC c1.P2-chg.GND chg.PROG-rp.P1 rp.P2-chg.GND chg.CE-chg.VCC chg.TEMP-chg.GND chg.VCC-rc.P1 rc.P2-lc.A lc.K-chg.CHRG chg.BAT-bat.POS bat.NEG-fs.S1 fs.S1-dw.GND bat.POS-rv.P1 rv.P2-dw.VCC cv.P1-dw.VCC cv.P2-dw.GND dw.OD-fs.G1 dw.OC-fs.G2 dw.CS-rs.P1 rs.P2-fs.S2 fs.S2-chg.GND bat.POS-out.P1 fs.S2-out.P2');
+    E2('⚡ لوحة SMD: منظم 3.3V من USB-C (AMS1117) مع مؤشر', [['con_usbc', 'usb', 60, 60], ['pwr_ams1117', 'u', 360, 60], ['smd_cap', 'ci', 360, 330, { F: 1e-5 }], ['smd_cap', 'co', 620, 330, { F: 1e-5 }], ['smd_res', 'r', 620, 60, { ohms: 1000 }], ['smd_led_green', 'd', 880, 60], ['con_term2', 'out', 880, 330]],
+      'usb.VBUS-u.IN usb.GND-u.GND ci.P1-u.IN ci.P2-u.GND co.P1-u.OUT co.P2-u.GND u.OUT-r.P1 r.P2-d.A d.K-u.GND u.OUT-out.P1 out.P2-u.GND');
+    E2('💡 لوحة SMD: وميض LED بمؤقت NE555 (SOIC-8)', [['con_microusb', 'usb', 60, 60], ['smd_ne555', 't', 380, 60], ['smd_res', 'ra', 700, 60, { ohms: 1e4 }], ['smd_res', 'rb', 700, 200, { ohms: 4.7e4 }], ['smd_cap', 'ct', 700, 340, { F: 1e-5 }], ['smd_cap', 'cc', 380, 360, { F: 1e-8 }], ['smd_res', 'rl', 960, 60, { ohms: 470 }], ['smd_led_red', 'd', 960, 220]],
+      'usb.VBUS-t.VCC usb.GND-t.GND t.VCC-t.RESET t.VCC-ra.P1 ra.P2-t.DIS t.DIS-rb.P1 rb.P2-t.THR t.THR-t.TRIG t.THR-ct.P1 ct.P2-t.GND t.CTRL-cc.P1 cc.P2-t.GND t.OUT-rl.P1 rl.P2-d.A d.K-t.GND');
+    E2('🧩 لوحة SMD: أردوينو مصغّر (ATmega328P + CH340C + USB-C)', [['con_usbc', 'usb', 40, 60], ['ic_ch340c', 'ch', 300, 60], ['ic_atmega328p', 'm', 620, 60], ['smd_crystal', 'y', 960, 60], ['smd_cap', 'cy1', 960, 260, { F: 2.2e-11 }], ['smd_cap', 'cy2', 1120, 260, { F: 2.2e-11 }], ['smd_res', 'rr', 960, 420, { ohms: 1e4 }], ['smd_cap', 'cr', 1120, 420, { F: 1e-7 }], ['smd_cap', 'cv3', 300, 380, { F: 1e-7 }], ['smd_cap', 'cd', 40, 380, { F: 1e-5 }], ['smd_cap', 'cm', 620, 520, { F: 1e-7 }], ['smd_res', 'rl', 1280, 60, { ohms: 1000 }], ['smd_led_green', 'dl', 1280, 220], ['con_tact', 'rst', 1280, 420]],
+      'usb.VBUS-ch.VCC usb.GND-ch.GND usb.DP-ch.UDP usb.DN-ch.UDN ch.V3-cv3.P1 cv3.P2-ch.GND cd.P1-ch.VCC cd.P2-ch.GND ch.VCC-m.VCC m.VCC-m.AVCC ch.GND-m.GND ch.TXD-m.PD0 ch.RXD-m.PD1 ch.DTR-cr.P1 cr.P2-m.RESET rr.P1-m.RESET rr.P2-m.VCC rst.COM-m.RESET rst.NO-m.GND m.XTAL1-y.X1 m.XTAL2-y.X2 y.GND-m.GND y.X1-cy1.P1 cy1.P2-m.GND y.X2-cy2.P1 cy2.P2-m.GND cm.P1-m.VCC cm.P2-m.GND m.PB5-rl.P1 rl.P2-dl.A dl.K-m.GND');
+    E2('📶 لوحة SMD: ESP32 مصغّرة (WROOM-32E + CH340C + AMS1117 + تشغيل تلقائي)', [['con_usbc', 'usb', 40, 60], ['pwr_ams1117', 'reg', 300, 60], ['ic_ch340c', 'ch', 300, 330], ['mod_wroom32', 'w', 700, 60], ['smd_mmbt3904', 'q1', 1060, 60], ['smd_mmbt3904', 'q2', 1060, 300], ['smd_res', 'r1', 1300, 60, { ohms: 1e4 }], ['smd_res', 'r2', 1300, 300, { ohms: 1e4 }], ['smd_res', 'ren', 1060, 520, { ohms: 1e4 }], ['smd_cap', 'cen', 1300, 520, { F: 1e-6 }], ['smd_cap', 'ci', 40, 380, { F: 1e-5 }], ['smd_cap', 'co', 40, 520, { F: 2.2e-5 }], ['smd_cap', 'cv3', 300, 600, { F: 1e-7 }], ['con_tact', 'boot', 700, 600]],
+      'usb.VBUS-reg.IN usb.GND-reg.GND ci.P1-reg.IN ci.P2-reg.GND co.P1-reg.OUT co.P2-reg.GND reg.OUT-w.3V3 w.GND-reg.GND reg.OUT-ch.VCC ch.VCC-ch.V3 ch.GND-reg.GND cv3.P1-ch.VCC cv3.P2-ch.GND usb.DP-ch.UDP usb.DN-ch.UDN ch.TXD-w.RXD0 ch.RXD-w.TXD0 ch.DTR-r1.P1 r1.P2-q1.B q1.E-ch.RTS q1.C-w.EN ch.RTS-r2.P1 r2.P2-q2.B q2.E-ch.DTR q2.C-w.IO0 ren.P1-w.EN ren.P2-w.3V3 cen.P1-w.EN cen.P2-w.GND boot.COM-w.IO0 boot.NO-w.GND');
+    E2('🌡️ لوحة SMD: ميزان حرارة طبي بالأشعة تحت الحمراء (ESP32-C3 + MLX90614 + OLED + شحن)', [['esp32c3_supermini', 'e', 430, 60], ['m_mlx90614', 'ir', 80, 60], ['oled_128x64', 'o', 80, 330], ['pwr_tp4056', 'chg', 780, 330], ['con_usbc', 'usb', 1060, 330], ['smd_res', 'rp', 1060, 560, { ohms: 1200 }], ['con_jst_ph2', 'bat', 780, 560], ['pwr_me6211', 'reg', 780, 60], ['smd_cap', 'c1', 1060, 60, { F: 1e-6 }], ['smd_ws2812b', 'px', 430, 450]],
+      'usb.VBUS-chg.VCC usb.GND-chg.GND chg.PROG-rp.P1 rp.P2-chg.GND chg.CE-chg.VCC chg.TEMP-chg.GND chg.BAT-bat.POS bat.NEG-chg.GND bat.POS-reg.VIN reg.CE-reg.VIN reg.GND-chg.GND c1.P1-reg.VOUT c1.P2-chg.GND reg.VOUT-e.3V3 e.GND-chg.GND e.3V3-ir.VCC e.GND-ir.GND ir.SDA-e.SDA ir.SCL-e.SCL e.3V3-o.VCC e.GND-o.GND o.SDA-e.SDA o.SCL-e.SCL e.3V3-px.VDD e.GND-px.GND e.G6-px.DIN',
+      '#include <Wire.h>\n#include <Adafruit_MLX90614.h>\n#include <Adafruit_SSD1306.h>\nAdafruit_MLX90614 mlx;\nAdafruit_SSD1306 display(128, 64, &Wire);\nvoid setup() {\n  Serial.begin(115200); mlx.begin(); display.begin(SSD1306_SWITCHCAPVCC, 0x3C);\n}\nvoid loop() {\n  float t = mlx.readObjectTempC();\n  display.clearDisplay(); display.setTextSize(1); display.setCursor(0, 0); display.println("Body Temp");\n  display.setTextSize(3); display.setCursor(0, 22); display.print(t, 1); display.println("C"); display.display();\n  Serial.print("الحرارة: "); Serial.print(t, 1); Serial.println(t >= 37.8 ? " C — حمّى" : " C — طبيعية");\n  delay(500);\n}');
+    const sel = document.getElementById('exSelect'); if (sel) for (let i = N0; i < EXAMPLES.length; i++) { const o = document.createElement('option'); o.value = i; o.textContent = EXAMPLES[i].name; sel.appendChild(o); }
+  }, 900));
+})();
+
+// h94 — «⛺ غزة» projects: low-cost energy, light, water and safety systems for families living in tents.
+// Adds a wind turbine and a pedal / hand-crank generator, plus 7 ready, simulated projects.
+(function () {
+  'use strict';
+  if (typeof COMPONENT_CATALOG === 'undefined' || typeof EXT === 'undefined') return;
+  const CE = (COMPONENT_CATALOG.solar_20w || {}).category || 'الطاقة: بطاريات وشمسي (Energy)';
+  const add = (id, name, sub, icon, o) => { COMPONENT_CATALOG[id] = { type: id, category: CE, name, subtitle: sub, icon, color: 'amber', width: 190, defaultState: o.state, pins: [{ id: 'POS', label: '+', side: 'right', role: 'x' }, { id: 'NEG', label: '−', side: 'right', role: 'x' }] }; EXT[id] = o; };
+  const wv = s => s.wind < 2.5 ? 0 : Math.min(30, 1.9 * (s.wind - 2));
+  add('gen_wind', 'توربين رياح 12V (400W)', 'مولّد + مقوّم داخلي — سرعة الرياح', 'fa-wind', { gnd: 'NEG', state: { wind: 7 }, vals: [{ k: 'wind', l: 'سرعة الرياح', min: 0, max: 25, u: 'm/s' }],
+    stamp2: (c, A, pv, s) => { A.S(c, 'POS', wv(s), 1.2); }, status: c => 'الرياح ' + c.state.wind + ' m/s → ' + wv(c.state).toFixed(1) + 'V بدون حمل' });
+  const dv = s => Math.min(24, (s.rpm || 0) * 0.16);
+  add('gen_dynamo', 'مولّد دراجة / ذراع يدوي', 'دينامو DC — سرعة الدوران', 'fa-person-biking', { gnd: 'NEG', state: { rpm: 60 }, vals: [{ k: 'rpm', l: 'سرعة الدوران', min: 0, max: 120, u: 'rpm' }],
+    stamp2: (c, A, pv, s) => { A.S(c, 'POS', dv(s), 2.0); }, status: c => (c.state.rpm || 0) + ' rpm → ' + dv(c.state).toFixed(1) + 'V' });
+  COMPONENT_CATALOG.d_sb560 = { type: 'd_sb560', category: (COMPONENT_CATALOG.d_schottky || {}).category || CE, name: 'شوتكي قدرة SB560 (5A)', subtitle: 'لشحن البطاريات من الألواح والتوربين', icon: 'fa-play', color: 'violet', width: 170, defaultState: {}, pins: [{ id: 'A', label: 'A (+)', side: 'left', role: 'x' }, { id: 'K', label: 'K (−)', side: 'right', role: 'x' }] };
+  EXT.d_sb560 = { leds: [{ a: 'A', k: 'K', vf: 0.45, g: 5, imax: 5 }], status: c => { const i = (c.pinI && c.pinI.A) || 0; return 'I=' + (i * 1000).toFixed(0) + 'mA'; } };
+  if (typeof pcbFoot === 'function') { const o = pcbFoot; pcbFoot = function (c) { if (/^gen_(wind|dynamo)$/.test(c.type)) { const P = [{ pin: 'POS', x: -2.54, y: 0, d: 2.6, h: 0, dr: 1.3, sh: 's' }, { pin: 'NEG', x: 2.54, y: 0, d: 2.6, h: 0, dr: 1.3, sh: 'c' }]; return { k: 'term', ref: 'J', val: c.type === 'gen_wind' ? 'WIND IN' : 'DYNAMO IN', cls: 'part', pads: P, box: [-5.3, -4.2, 5.3, 4.2], silk: [[[-5.1, -4], [5.1, -4], [5.1, 4], [-5.1, 4], [-5.1, -4]]], m: {} }; } return o.apply(this, arguments); }; }
+
+  const LCDH = '#include <Wire.h>\n#include <LiquidCrystal_I2C.h>\nLiquidCrystal_I2C lcd(0x27, 16, 2);\n';
+  const LCDW = p => ' u.5V-' + p + '.VCC u.GND-' + p + '.GND u.SDA-' + p + '.SDA u.SCL-' + p + '.SCL';
+  const DIV = (src, a, r1, r2) => ' ' + src + '-' + r1 + '.P1 ' + r1 + '.P2-u.' + a + ' u.' + a + '-' + r2 + '.P1 ' + r2 + '.P2-u.GND';
+  const R = (id, x, y, o) => ['res_e12', id, x, y, { ohms: o }];
+  addEventListener('load', () => setTimeout(() => {
+    if (typeof EXP !== 'function' || typeof EXAMPLES === 'undefined') return; const N0 = EXAMPLES.length, G = '⛺ غزة: ';
+    // 1) smart solar charge controller with low-voltage disconnect
+    EXP(G + 'منظم شحن شمسي ذكي للخيمة مع حماية البطارية', [['arduino_uno', 'u', 600, 300], ['solar_50w', 'pv', 60, 60, { irr: 80 }], ['relay_module', 'rc', 330, 60], ['d_sb560', 'ds', 600, 60], ['bat_pb12', 'bat', 870, 60], ['mos_irlz44n', 'ql', 1140, 300], ['bulb_12v', 'lamp', 1140, 60], R('rg', 1140, 540, 1e4), R('r1', 60, 330, 4.7e4), R('r2', 60, 450, 1e4), R('r3', 330, 330, 4.7e4), R('r4', 330, 450, 1e4), ['lcd_i2c', 'lcd', 870, 540]],
+      'pv.POS-rc.COM rc.NO-ds.A ds.K-bat.POS pv.NEG-u.GND bat.NEG-u.GND u.5V-rc.VCC u.GND-rc.GND u.D7-rc.IN bat.POS-lamp.P1 lamp.P2-ql.D ql.S-u.GND u.D9-ql.G ql.G-rg.P1 rg.P2-u.GND' + DIV('bat.POS', 'A0', 'r1', 'r2') + DIV('pv.POS', 'A1', 'r3', 'r4') + LCDW('lcd'),
+      LCDH + `// منظم شحن شمسي: يشحن البطارية حتى 14.4V ويفصل الإنارة عند 11.5V لحماية البطارية من التلف
+float K = 5.0 / 1023.0 * 5.7;
+bool charging = false, loadOn = true;
+void setup() { Serial.begin(9600); pinMode(7, OUTPUT); pinMode(9, OUTPUT); lcd.init(); lcd.backlight(); }
+void loop() {
+  float vb = analogRead(A0) * K, vp = analogRead(A1) * K;
+  if (!charging && vp > vb + 0.8 && vb < 13.8) charging = true;
+  if (charging && (vb >= 14.4 || vp < vb + 0.3)) charging = false;
+  digitalWrite(7, charging ? HIGH : LOW);
+  if (loadOn && vb < 11.5) loadOn = false;
+  if (!loadOn && vb > 12.6) loadOn = true;
+  bool night = vp < 8.0;
+  analogWrite(9, loadOn ? (night ? 255 : 40) : 0);
+  lcd.setCursor(0, 0); lcd.print("BAT "); lcd.print(vb, 1); lcd.print("V PV "); lcd.print(vp, 0); lcd.print("V ");
+  lcd.setCursor(0, 1); lcd.print(charging ? "CHARGING " : "FLOAT    "); lcd.print(loadOn ? "LOAD ON " : "LOAD OFF");
+  Serial.print("البطارية "); Serial.print(vb, 2); Serial.print("V  اللوح "); Serial.print(vp, 1); Serial.print("V  "); Serial.println(charging ? "شحن" : "انتظار");
+  delay(500);
+}`);
+    // 2) wind turbine with dump load and storm brake
+    EXP(G + 'توليد كهرباء من الرياح مع حماية من الشحن الزائد والعواصف', [['arduino_uno', 'u', 600, 300], ['gen_wind', 'wt', 60, 60, { wind: 9 }], ['d_sb560', 'ds', 330, 60], ['bat_pb12', 'bat', 600, 60], ['res_pwr', 'dump', 870, 60, { ohms: 10 }], ['mos_irlz44n', 'qd', 1140, 60], R('rg', 1140, 300, 1e4), ['relay_module', 'brk', 60, 330], R('r1', 330, 330, 4.7e4), R('r2', 330, 450, 1e4), R('r3', 60, 570, 4.7e4), R('r4', 330, 570, 1e4), ['lcd_i2c', 'lcd', 870, 540]],
+      'wt.POS-ds.A ds.K-bat.POS wt.NEG-u.GND bat.NEG-u.GND bat.POS-dump.P1 dump.P2-qd.D qd.S-u.GND u.D9-qd.G qd.G-rg.P1 rg.P2-u.GND wt.POS-brk.COM brk.NO-wt.NEG u.5V-brk.VCC u.GND-brk.GND u.D7-brk.IN' + DIV('bat.POS', 'A0', 'r1', 'r2') + DIV('wt.POS', 'A1', 'r3', 'r4') + LCDW('lcd'),
+      LCDH + `// توربين رياح: يحوّل الطاقة الزائدة إلى مقاومة تفريغ عند امتلاء البطارية، ويفرمل التوربين في العاصفة
+float K = 5.0 / 1023.0 * 5.7;
+unsigned long brakeUntil = 0;
+void setup() { Serial.begin(9600); pinMode(7, OUTPUT); pinMode(9, OUTPUT); lcd.init(); lcd.backlight(); }
+void loop() {
+  float vb = analogRead(A0) * K, vt = analogRead(A1) * K;
+  if (vt > 26.0) brakeUntil = millis() + 30000;
+  bool brake = millis() < brakeUntil;
+  digitalWrite(7, brake ? HIGH : LOW);
+  int dump = 0;
+  if (vb > 14.0) dump = (vb - 14.0) * 400;
+  if (dump > 255) dump = 255;
+  analogWrite(9, dump);
+  lcd.setCursor(0, 0); lcd.print("BAT "); lcd.print(vb, 1); lcd.print("V W "); lcd.print(vt, 0); lcd.print("V  ");
+  lcd.setCursor(0, 1); lcd.print(brake ? "STORM BRAKE ON  " : (dump > 0 ? "DUMP LOAD       " : "CHARGING        "));
+  Serial.print("البطارية "); Serial.print(vb, 2); Serial.print("V  التوربين "); Serial.print(vt, 1); Serial.println(brake ? "V  فرملة" : "V");
+  delay(500);
+}`);
+    // 3) pedal / hand-crank phone charger
+    EXP(G + 'شاحن هواتف بالدراجة أو الذراع اليدوي', [['arduino_uno', 'u', 600, 330], ['gen_dynamo', 'g', 60, 60, { rpm: 70 }], ['d_schottky', 'ds', 330, 60], ['cap_elec', 'c', 330, 300, { F: 4.7e-3 }], ['buck_lm2596', 'bk', 600, 60], ['res_pwr', 'phone', 870, 60, { ohms: 10 }], R('r1', 60, 330, 4.7e4), R('r2', 60, 450, 1e4), ['led_green', 'lg', 870, 330], R('rlg', 1140, 330, 330), ['led_red', 'lr', 870, 480], R('rlr', 1140, 480, 330)],
+      'g.POS-ds.A ds.K-c.P1 c.P2-u.GND g.NEG-u.GND ds.K-bk.IN bk.GND-u.GND bk.OUT-phone.P1 phone.P2-u.GND u.D5-rlg.P1 rlg.P2-lg.A lg.K-u.GND u.D6-rlr.P1 rlr.P2-lr.A lr.K-u.GND' + DIV('ds.K', 'A0', 'r1', 'r2'),
+      `// شاحن بالدراجة: المولد → دايود → مكثف تنعيم → خافض 5V → الهاتف
+// أخضر = سرعة مناسبة للشحن، أحمر = دوّر أسرع
+float K = 5.0 / 1023.0 * 5.7;
+float wh = 0;
+void setup() { Serial.begin(9600); pinMode(5, OUTPUT); pinMode(6, OUTPUT); }
+void loop() {
+  float vin = analogRead(A0) * K;
+  bool ok = vin >= 7.0;
+  digitalWrite(5, ok ? HIGH : LOW); digitalWrite(6, ok ? LOW : HIGH);
+  if (ok) wh += 2.5 * 0.5 / 3600.0;
+  Serial.print("جهد المولد "); Serial.print(vin, 1); Serial.print("V  "); Serial.print(ok ? "يشحن" : "دوّر أسرع"); Serial.print("  الطاقة المخزنة "); Serial.print(wh * 1000, 1); Serial.println(" mWh");
+  delay(500);
+}`);
+    // 4) fire, smoke and carbon-monoxide alarm
+    EXP(G + 'إنذار الحريق والدخان وأول أكسيد الكربون داخل الخيمة', [['arduino_uno', 'u', 600, 300], ['mq7', 'co', 60, 60], ['mq2', 'gas', 330, 60], ['flame', 'fl', 600, 60], ['dht22_sensor', 'th', 870, 60], ['active_buzzer', 'bz', 1140, 60], ['led_red', 'l', 1140, 300], R('rl', 1140, 450, 330), ['relay_module', 'cut', 60, 330], ['bat_pb12', 'bat', 60, 570], ['heater', 'h', 330, 570], ['lcd_i2c', 'lcd', 870, 540]],
+      'u.5V-co.VCC u.GND-co.GND co.AO-u.A0 u.5V-gas.VCC u.GND-gas.GND gas.AO-u.A1 u.5V-fl.VCC u.GND-fl.GND fl.AO-u.A2 u.5V-th.VCC u.GND-th.GND th.DATA-u.D4 u.D8-bz.POS bz.NEG-u.GND u.D13-rl.P1 rl.P2-l.A l.K-u.GND u.5V-cut.VCC u.GND-cut.GND u.D7-cut.IN bat.POS-cut.COM cut.NO-h.P1 h.P2-bat.NEG bat.NEG-u.GND' + LCDW('lcd'),
+      LCDH + `#include <DHT.h>
+// يراقب أول أكسيد الكربون (المواقد والفحم) والدخان واللهب والحرارة، ويفصل المدفأة ويطلق إنذاراً
+DHT dht(4, DHT22);
+void setup() { Serial.begin(9600); pinMode(8, OUTPUT); pinMode(13, OUTPUT); pinMode(7, OUTPUT); dht.begin(); lcd.init(); lcd.backlight(); }
+void loop() {
+  int co = analogRead(A0), smoke = analogRead(A1), flame = analogRead(A2);
+  float t = dht.readTemperature();
+  bool danger = co > 400 || smoke > 450 || flame > 500 || t > 50;
+  digitalWrite(7, danger ? LOW : HIGH);
+  digitalWrite(13, danger ? HIGH : LOW);
+  digitalWrite(8, danger ? HIGH : LOW);
+  lcd.setCursor(0, 0); lcd.print("CO "); lcd.print(co); lcd.print(" SM "); lcd.print(smoke); lcd.print("   ");
+  lcd.setCursor(0, 1); lcd.print(danger ? "!! DANGER - OUT " : "SAFE  T=");
+  if (!danger) { lcd.print(t, 1); lcd.print("C   "); }
+  Serial.print("CO="); Serial.print(co); Serial.print(" دخان="); Serial.print(smoke); Serial.print(" لهب="); Serial.print(flame); Serial.println(danger ? "  ⚠ خطر: افتحوا الخيمة وأخرجوا" : "  آمن");
+  delay(500);
+}`);
+    // 5) energy-saving tent lighting
+    EXP(G + 'إنارة LED موفّرة للطاقة بحساس حركة وضوء', [['arduino_uno', 'u', 600, 300], ['bat_pb12', 'bat', 60, 60], ['bulb_12v', 'lamp', 330, 60], ['mos_irlz44n', 'q', 600, 60], R('rg', 870, 60, 1e4), ['pir_sensor', 'pir', 60, 330], ['ldr_sensor', 'ldr', 330, 330]],
+      'bat.POS-lamp.P1 lamp.P2-q.D q.S-u.GND bat.NEG-u.GND u.D9-q.G q.G-rg.P1 rg.P2-u.GND u.5V-pir.VCC u.GND-pir.GND pir.OUT-u.D2 u.5V-ldr.VCC u.GND-ldr.GND ldr.AO-u.A0',
+      `// إنارة الخيمة: ضوء ليلي خافت 15% يكفي للحركة، وإضاءة كاملة دقيقة واحدة عند الحركة فقط
+unsigned long until = 0;
+void setup() { Serial.begin(9600); pinMode(2, INPUT); pinMode(9, OUTPUT); }
+void loop() {
+  bool dark = analogRead(A0) < 300;
+  if (digitalRead(2) == HIGH) until = millis() + 60000;
+  int level = 0;
+  if (dark) level = millis() < until ? 255 : 40;
+  analogWrite(9, level);
+  Serial.print(dark ? "ليل" : "نهار"); Serial.print("  الإضاءة "); Serial.print(level * 100 / 255); Serial.println("%");
+  delay(300);
+}`);
+    // 6) priority load shedding
+    EXP(G + 'توزيع الأحمال حسب حالة البطارية (أولويات)', [['arduino_uno', 'u', 600, 330], ['bat_pb12', 'bat', 60, 60], ['mos_irlz44n', 'q1', 330, 60], ['relay_module', 'k2', 600, 60], ['mos_irlz44n', 'q3', 870, 60], R('g1', 330, 540, 1e4), R('g3', 600, 540, 1e4), ['bulb_12v', 'lamp', 330, 300], ['buck_lm2596', 'usb', 870, 300], ['res_pwr', 'phones', 1140, 300, { ohms: 10 }], ['motor_dc12', 'fan', 1140, 60], R('r1', 60, 330, 4.7e4), R('r2', 60, 450, 1e4), ['lcd_i2c', 'lcd', 870, 540]],
+      'bat.POS-lamp.P1 lamp.P2-q1.D q1.S-bat.NEG u.D5-q1.G q1.G-g1.P1 g1.P2-u.GND bat.POS-k2.COM k2.NO-usb.IN usb.GND-bat.NEG usb.OUT-phones.P1 phones.P2-bat.NEG bat.POS-fan.P1 fan.P2-q3.D q3.S-bat.NEG u.D7-q3.G q3.G-g3.P1 g3.P2-u.GND bat.NEG-u.GND u.5V-k2.VCC u.GND-k2.GND u.D6-k2.IN' + DIV('bat.POS', 'A0', 'r1', 'r2') + LCDW('lcd'),
+      LCDH + `// أولويات: 1) الإنارة  2) شحن الهواتف  3) المروحة — تُفصل الأقل أهمية أولاً عند انخفاض البطارية
+float K = 5.0 / 1023.0 * 5.7;
+bool on1 = true, on2 = true, on3 = true;
+void setup() { Serial.begin(9600); pinMode(5, OUTPUT); pinMode(6, OUTPUT); pinMode(7, OUTPUT); lcd.init(); lcd.backlight(); delay(1000); }
+void loop() {
+  float v = analogRead(A0) * K;
+  if (on3 && v < 12.0) on3 = false; if (!on3 && v > 12.5) on3 = true;
+  if (on2 && v < 11.8) on2 = false; if (!on2 && v > 12.3) on2 = true;
+  if (on1 && v < 11.3) on1 = false; if (!on1 && v > 12.0) on1 = true;
+  digitalWrite(5, on1 ? HIGH : LOW); digitalWrite(6, on2 ? HIGH : LOW); digitalWrite(7, on3 ? HIGH : LOW);
+  lcd.setCursor(0, 0); lcd.print("BAT "); lcd.print(v, 2); lcd.print(" V     ");
+  lcd.setCursor(0, 1); lcd.print(on1 ? "LIGHT " : "----- "); lcd.print(on2 ? "USB " : "--- "); lcd.print(on3 ? "FAN" : "---");
+  Serial.print("البطارية "); Serial.print(v, 2); Serial.print("V  إنارة:"); Serial.print(on1); Serial.print(" هواتف:"); Serial.print(on2); Serial.print(" مروحة:"); Serial.println(on3);
+  delay(500);
+}`);
+    // 7) solar water pump with tank level
+    EXP(G + 'تعبئة خزان المياه بمضخة شمسية وحساس مستوى', [['arduino_uno', 'u', 600, 330], ['ultrasonic_sensor', 'us', 60, 60, { distance: 80 }], ['solar_20w', 'pv', 330, 60, { irr: 85 }], ['relay_module', 'rp', 600, 60], ['water_pump', 'pump', 870, 60], R('r1', 60, 330, 4.7e4), R('r2', 60, 450, 1e4), ['lcd_i2c', 'lcd', 870, 330]],
+      'u.5V-us.VCC u.GND-us.GND u.D3-us.TRIG us.ECHO-u.D4 pv.POS-rp.COM rp.NO-pump.POS pump.NEG-pv.NEG pv.NEG-u.GND u.5V-rp.VCC u.GND-rp.GND u.D7-rp.IN' + DIV('pv.POS', 'A0', 'r1', 'r2') + LCDW('lcd'),
+      LCDH + `// تعبئة الخزان من البئر أو الصهريج بالطاقة الشمسية فقط، مع منع التشغيل الجاف بعد 10 دقائق
+float K = 5.0 / 1023.0 * 5.7;
+bool pump = false; unsigned long started = 0;
+void setup() { Serial.begin(9600); pinMode(3, OUTPUT); pinMode(4, INPUT); pinMode(7, OUTPUT); lcd.init(); lcd.backlight(); }
+void loop() {
+  digitalWrite(3, LOW); delayMicroseconds(2); digitalWrite(3, HIGH); delayMicroseconds(10); digitalWrite(3, LOW);
+  long d = pulseIn(4, HIGH) / 58;
+  int level = 100 - d;
+  if (level < 0) level = 0;
+  if (level > 100) level = 100;
+  float vp = analogRead(A0) * K;
+  if (!pump && level < 30 && vp > 14.0) { pump = true; started = millis(); }
+  if (pump && (level >= 95 || vp < 12.0 || millis() - started > 600000)) pump = false;
+  digitalWrite(7, pump ? HIGH : LOW);
+  lcd.setCursor(0, 0); lcd.print("TANK "); lcd.print(level); lcd.print("%  PV "); lcd.print(vp, 0); lcd.print("V ");
+  lcd.setCursor(0, 1); lcd.print(pump ? "PUMP ON         " : "PUMP OFF        ");
+  Serial.print("الخزان "); Serial.print(level); Serial.print("%  اللوح "); Serial.print(vp, 1); Serial.println(pump ? "V  المضخة تعمل" : "V");
+  delay(500);
+}`);
+    const sel = document.getElementById('exSelect'); if (sel) for (let i = N0; i < EXAMPLES.length; i++) { const o = document.createElement('option'); o.value = i; o.textContent = EXAMPLES[i].name; sel.appendChild(o); }
+  }, 1000));
+})();
+
+// h95 — SimLab drawings for the SMD / connector / power-bank / medical / energy parts (top views, true package proportions).
+(function () {
+  'use strict';
+  if (typeof PHOTO === 'undefined' || !PHOTO.img || !PHOTO.cat) return;
+  const U = s => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+  const S = (w, h, b) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f5f7"/><stop offset=".5" stop-color="#b9bec6"/><stop offset="1" stop-color="#8c929b"/></linearGradient><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3d43"/><stop offset="1" stop-color="#16181c"/></linearGradient><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d37a"/><stop offset="1" stop-color="#c9952a"/></linearGradient></defs>${b}</svg>`;
+  const T = (x, y, t, sz, c, w) => `<text x="${x}" y="${y}" font-family="Arial,Helvetica,sans-serif" font-size="${sz}" font-weight="${w || 700}" fill="${c || '#d9dce1'}" text-anchor="middle" dominant-baseline="middle">${t}</text>`;
+  const reg = (id, w, h, svg) => { PHOTO.img['sl_' + id] = { w, h, d: U(S(w, h, svg)) }; };
+  const map = (types, id) => types.forEach(t => { if (COMPONENT_CATALOG[t]) PHOTO.cat[t] = 'sl_' + id; });
+  // two-terminal chips (R / C / PTC / NTC): body + metal end caps
+  const chip = (body, txt, tc) => `<rect x="20" y="30" width="216" height="68" rx="6" fill="${body}"/><rect x="20" y="30" width="216" height="14" rx="6" fill="#fff" opacity=".12"/><rect x="8" y="26" width="42" height="76" rx="6" fill="url(#m)"/><rect x="206" y="26" width="42" height="76" rx="6" fill="url(#m)"/>${txt ? T(128, 66, txt, 30, tc || '#e8e8e8') : ''}`;
+  reg('res', 256, 128, chip('url(#b)', '103')); map(['smd_res'], 'res');
+  reg('mlcc', 256, 128, chip('#b98a55', '')); map(['smd_cap'], 'mlcc');
+  reg('ptc', 256, 128, chip('#7fae3e', 'P', '#183a0c')); map(['smd_fuse'], 'ptc');
+  reg('ntc', 256, 128, chip('#5b4636', '')); map(['smd_ntc'], 'ntc');
+  reg('tant', 256, 150, `<rect x="16" y="22" width="224" height="106" rx="8" fill="#e5a024"/><rect x="16" y="22" width="40" height="106" rx="6" fill="#a8640e"/><rect x="2" y="50" width="20" height="50" fill="url(#m)"/><rect x="234" y="50" width="20" height="50" fill="url(#m)"/>${T(146, 76, '106', 34, '#5a3608')}`); map(['smd_cap_tant'], 'tant');
+  // SMD LEDs
+  [['red', '#ff3b30'], ['green', '#22c55e'], ['blue', '#3b82f6'], ['white', '#f4f5f7']].forEach(([k, c]) => { reg('led_' + k, 256, 150, `<rect x="10" y="30" width="236" height="90" rx="8" fill="url(#m)"/><rect x="40" y="22" width="176" height="106" rx="10" fill="#f3f1ea"/><ellipse cx="128" cy="75" rx="62" ry="40" fill="${c}" opacity=".85"/><ellipse cx="112" cy="62" rx="20" ry="10" fill="#fff" opacity=".6"/><path d="M46 30 L72 30 L46 52 Z" fill="#22a447"/>`); map(['smd_led_' + k], 'led_' + k); });
+  // diodes
+  const sod = (w, h, lab) => `<rect x="0" y="${h / 2 - 14}" width="${w}" height="28" rx="4" fill="url(#m)"/><rect x="${w * 0.14}" y="8" width="${w * 0.72}" height="${h - 16}" rx="8" fill="url(#b)"/><rect x="${w * 0.2}" y="8" width="${w * 0.08}" height="${h - 16}" fill="#c9ccd1"/>${T(w * 0.58, h / 2, lab, h * 0.22)}`;
+  reg('sod', 256, 120, sod(256, 120, 'T4')); map(['smd_1n4148w'], 'sod'); reg('sodsl', 256, 120, sod(256, 120, 'SL')); map(['smd_b5819w'], 'sodsl'); reg('sodz', 256, 120, sod(256, 120, 'ZD')); map(['smd_zener'], 'sodz');
+  reg('sma', 256, 150, sod(256, 150, 'SS34')); map(['pwr_ss34'], 'sma');
+  reg('sb560', 256, 90, `<rect x="0" y="40" width="256" height="10" fill="url(#m)"/><rect x="58" y="12" width="140" height="66" rx="10" fill="url(#b)"/><rect x="70" y="12" width="16" height="66" fill="#c9ccd1"/>${T(140, 46, 'SB560', 20)}`); map(['d_sb560'], 'sb560');
+  reg('ind', 220, 220, `<rect x="10" y="10" width="200" height="200" rx="20" fill="#3d4148"/><circle cx="110" cy="110" r="70" fill="#2a2d32" stroke="#555a62" stroke-width="6"/>${T(110, 112, '100', 40, '#c8ccd2')}<rect x="0" y="80" width="18" height="60" fill="url(#m)"/><rect x="202" y="80" width="18" height="60" fill="url(#m)"/>`); map(['smd_ind'], 'ind');
+  // gull-wing ICs (top view): n pins per side, labelled
+  const ic = (w, h, n, lab, sub, pinL) => { const bx = 34, bw = w - 68, p = (h - 20) / n; let s = ''; for (let i = 0; i < n; i++) { const y = 10 + p * i + p * 0.25; s += `<rect x="2" y="${y}" width="40" height="${p * 0.5}" rx="2" fill="url(#m)"/><rect x="${w - 42}" y="${y}" width="40" height="${p * 0.5}" rx="2" fill="url(#m)"/>`; } return s + `<rect x="${bx}" y="4" width="${bw}" height="${h - 8}" rx="6" fill="url(#b)"/><circle cx="${bx + 18}" cy="22" r="7" fill="#555b63"/>${T(w / 2, h / 2 - (sub ? 10 : 0), lab, Math.min(30, bw / lab.length * 1.5))}${sub ? T(w / 2, h / 2 + 22, sub, 16, '#9aa0a8', 400) : ''}`; };
+  const IC = { pwr_tp4056: ['TP4056', 'ESOP-8'], pwr_ip5306: ['IP5306', 'ESOP-8'], smd_ne555: ['NE555', 'SOIC-8'], smd_lm358: ['LM358', 'SOIC-8'], smd_lm393: ['LM393', 'SOIC-8'] };
+  Object.keys(IC).forEach(t => { reg(t, 200, 220, ic(200, 220, 4, IC[t][0], IC[t][1])); map([t], t); });
+  reg('fs8205', 180, 220, ic(180, 220, 4, '8205A', 'TSSOP-8')); map(['pwr_fs8205a'], 'fs8205');
+  reg('pc817', 200, 180, `<rect x="2" y="40" width="40" height="22" fill="url(#m)"/><rect x="2" y="118" width="40" height="22" fill="url(#m)"/><rect x="158" y="40" width="40" height="22" fill="url(#m)"/><rect x="158" y="118" width="40" height="22" fill="url(#m)"/><rect x="34" y="8" width="132" height="164" rx="8" fill="#ece9e1"/><circle cx="54" cy="30" r="7" fill="#9a958a"/>${T(100, 90, 'PC817', 26, '#3a3a3a')}`); map(['smd_pc817'], 'pc817');
+  reg('ch340', 200, 330, ic(200, 330, 8, 'CH340C', 'SOP-16')); map(['ic_ch340c'], 'ch340');
+  // SOT families
+  const sot = (n, lab) => { let s = '<rect x="30" y="40" width="196" height="120" rx="8" fill="url(#b)"/>'; const top = n === 3 ? [70, 186] : [60, 128, 196], bot = n === 3 ? [128] : n === 5 ? [60, 196] : [60, 128, 196]; top.forEach(x => s += `<rect x="${x - 14}" y="0" width="28" height="44" rx="3" fill="url(#m)"/>`); bot.forEach(x => s += `<rect x="${x - 14}" y="156" width="28" height="44" rx="3" fill="url(#m)"/>`); return s + T(128, 100, lab, 34); };
+  [['smd_mmbt3904', '1AM'], ['smd_mmbt3906', '2A'], ['smd_2n7002', '702'], ['smd_ao3400', 'A09T'], ['smd_ao3401', 'A19T']].forEach(([t, l]) => { reg(t, 256, 200, sot(3, l)); map([t], t); });
+  reg('me6211', 256, 200, sot(5, '65K5')); map(['pwr_me6211'], 'me6211');
+  reg('mt3608', 256, 200, sot(6, 'B628')); map(['pwr_mt3608'], 'mt3608');
+  reg('dw01', 256, 200, sot(6, 'DW01')); map(['pwr_dw01a'], 'dw01');
+  reg('sot223', 230, 256, `<rect x="40" y="0" width="150" height="64" rx="4" fill="url(#m)"/><rect x="20" y="52" width="190" height="130" rx="8" fill="url(#b)"/>${[55, 115, 175].map(x => `<rect x="${x - 15}" y="178" width="30" height="78" rx="3" fill="url(#m)"/>`).join('')}${T(115, 112, 'AMS1117', 26)}${T(115, 142, '3.3', 20, '#9aa0a8', 400)}`); map(['pwr_ams1117'], 'sot223');
+  reg('sot89', 230, 230, `<rect x="80" y="0" width="70" height="70" rx="4" fill="url(#m)"/><rect x="20" y="50" width="190" height="120" rx="8" fill="url(#b)"/>${[60, 115, 170].map(x => `<rect x="${x - 14}" y="166" width="28" height="64" rx="3" fill="url(#m)"/>`).join('')}${T(115, 110, '7333', 30)}`); map(['pwr_ht7333'], 'sot89');
+  // QFN / TQFP
+  const qfn = (lab, sub, n) => { let s = '<rect x="10" y="10" width="236" height="236" rx="12" fill="url(#b)"/>'; for (let i = 0; i < n; i++) { const t = 40 + i * (176 / (n - 1)); s += `<rect x="${t - 5}" y="4" width="10" height="16" fill="url(#m)"/><rect x="${t - 5}" y="236" width="10" height="16" fill="url(#m)"/><rect x="4" y="${t - 5}" width="16" height="10" fill="url(#m)"/><rect x="236" y="${t - 5}" width="16" height="10" fill="url(#m)"/>`; } return s + `<circle cx="42" cy="42" r="9" fill="#555b63"/>${T(128, 118, lab, 30)}${T(128, 150, sub, 16, '#9aa0a8', 400)}`; };
+  const tqfp = (lab, sub) => { let s = ''; for (let i = 0; i < 8; i++) { const t = 54 + i * 21; s += `<rect x="${t - 5}" y="0" width="10" height="34" fill="url(#m)"/><rect x="${t - 5}" y="222" width="10" height="34" fill="url(#m)"/><rect x="0" y="${t - 5}" width="34" height="10" fill="url(#m)"/><rect x="222" y="${t - 5}" width="34" height="10" fill="url(#m)"/>`; } return s + `<rect x="28" y="28" width="200" height="200" rx="8" fill="url(#b)"/><circle cx="56" cy="56" r="9" fill="#555b63"/>${T(128, 118, lab, 22)}${T(128, 148, sub, 16, '#9aa0a8', 400)}`; };
+  reg('m328', 256, 256, tqfp('ATMEGA328P', 'TQFP-32')); map(['ic_atmega328p'], 'm328');
+  reg('xtal', 256, 200, `<rect x="6" y="6" width="244" height="188" rx="14" fill="#8a7a5c"/><rect x="22" y="22" width="212" height="156" rx="10" fill="url(#m)"/>${T(128, 92, '16.000', 32, '#3c4046')}${T(128, 130, 'MHz', 18, '#5a6068', 400)}`); map(['smd_crystal'], 'xtal');
+  reg('ws2812', 256, 256, `<rect x="6" y="6" width="244" height="244" rx="14" fill="#f4f3ef"/><circle cx="128" cy="128" r="96" fill="#fbfaf6" stroke="#d6d3ca" stroke-width="4"/><rect x="104" y="104" width="48" height="48" rx="4" fill="#26282c"/><rect x="70" y="96" width="14" height="22" fill="#e11d48"/><rect x="70" y="122" width="14" height="22" fill="#16a34a"/><rect x="172" y="108" width="14" height="22" fill="#2563eb"/><path d="M6 6 L46 6 L6 46 Z" fill="#c9c5ba"/>`); map(['smd_ws2812b'], 'ws2812');
+  reg('wroom', 200, 284, `<rect x="0" y="0" width="200" height="284" rx="6" fill="#1b2a4a"/><path d="M24 16 h150 v14 h-140 v14 h140 v14 h-140 v14 h120" fill="none" stroke="url(#g)" stroke-width="5"/>${Array.from({ length: 14 }, (_, i) => `<rect x="0" y="${92 + i * 13}" width="9" height="8" fill="url(#g)"/><rect x="191" y="${92 + i * 13}" width="9" height="8" fill="url(#g)"/>`).join('')}<rect x="14" y="84" width="172" height="192" rx="4" fill="url(#m)"/>${T(100, 150, 'ESP32-WROOM-32E', 15, '#3c4046')}${T(100, 176, 'Wi-Fi + BLE', 13, '#5a6068', 400)}`); map(['mod_wroom32'], 'wroom');
+  // connectors
+  reg('usbc', 256, 140, `<rect x="6" y="20" width="244" height="100" rx="50" fill="url(#m)"/><rect x="30" y="40" width="196" height="60" rx="30" fill="#1f2226"/><rect x="58" y="62" width="140" height="16" rx="4" fill="#3c6ad9"/>${Array.from({ length: 9 }, (_, i) => `<rect x="${66 + i * 15}" y="64" width="7" height="12" fill="url(#g)"/>`).join('')}`); map(['con_usbc'], 'usbc');
+  reg('musb', 256, 140, `<path d="M20 30 H236 L216 110 H40 Z" fill="url(#m)"/><path d="M44 46 H212 L198 96 H58 Z" fill="#1f2226"/><rect x="74" y="58" width="108" height="14" rx="3" fill="#2b2f35"/>${Array.from({ length: 5 }, (_, i) => `<rect x="${84 + i * 20}" y="60" width="8" height="10" fill="url(#g)"/>`).join('')}`); map(['con_microusb'], 'musb');
+  reg('usba', 256, 140, `<rect x="6" y="14" width="244" height="112" rx="8" fill="url(#m)"/><rect x="24" y="30" width="208" height="80" rx="4" fill="#1f2226"/><rect x="36" y="76" width="184" height="22" rx="3" fill="#f2f2f2"/>${Array.from({ length: 4 }, (_, i) => `<rect x="${58 + i * 40}" y="80" width="20" height="14" fill="url(#g)"/>`).join('')}`); map(['con_usba'], 'usba');
+  reg('dc', 220, 220, `<rect x="10" y="10" width="200" height="200" rx="12" fill="url(#b)"/><circle cx="110" cy="110" r="62" fill="#0e0f11" stroke="#4a4e55" stroke-width="6"/><circle cx="110" cy="110" r="14" fill="url(#m)"/>`); map(['con_dcjack'], 'dc');
+  reg('jstph', 256, 170, `<rect x="10" y="20" width="236" height="130" rx="8" fill="#f2efe4"/><rect x="40" y="46" width="70" height="80" rx="6" fill="#d8d3c3"/><rect x="146" y="46" width="70" height="80" rx="6" fill="#d8d3c3"/><rect x="67" y="70" width="16" height="32" fill="url(#g)"/><rect x="173" y="70" width="16" height="32" fill="url(#g)"/><rect x="0" y="0" width="34" height="34" fill="url(#m)"/><rect x="222" y="0" width="34" height="34" fill="url(#m)"/>`); map(['con_jst_ph2'], 'jstph');
+  reg('jstsh', 256, 150, `<rect x="16" y="20" width="224" height="110" rx="8" fill="#f2efe4"/>${Array.from({ length: 4 }, (_, i) => `<rect x="${46 + i * 46}" y="50" width="26" height="50" rx="4" fill="#d8d3c3"/><rect x="${54 + i * 46}" y="62" width="10" height="26" fill="url(#g)"/>`).join('')}`); map(['con_jst_sh4'], 'jstsh');
+  reg('cr2032', 256, 220, `<rect x="6" y="20" width="244" height="180" rx="22" fill="url(#b)"/><circle cx="128" cy="110" r="86" fill="url(#m)" stroke="#7d838b" stroke-width="4"/>${T(128, 96, 'CR2032', 30, '#3c4046')}${T(128, 130, '3V', 22, '#5a6068')}<rect x="0" y="90" width="20" height="40" fill="url(#m)"/><rect x="236" y="90" width="20" height="40" fill="url(#m)"/>`); map(['con_cr2032'], 'cr2032');
+  reg('term', 256, 200, `<rect x="6" y="20" width="244" height="170" rx="10" fill="#2f8a4b"/>${[70, 186].map(x => `<rect x="${x - 50}" y="34" width="100" height="60" rx="6" fill="#1f6435"/><circle cx="${x}" cy="130" r="38" fill="url(#m)"/><rect x="${x - 26}" y="125" width="52" height="10" fill="#6b7078"/>`).join('')}`); map(['con_term2'], 'term');
+  reg('tact', 220, 220, `<rect x="10" y="10" width="200" height="200" rx="10" fill="url(#m)"/>${[[20, 20], [178, 20], [20, 178], [178, 178]].map(([x, y]) => `<circle cx="${x + 11}" cy="${y + 11}" r="9" fill="#7d838b"/>`).join('')}<circle cx="110" cy="110" r="62" fill="url(#b)"/><circle cx="104" cy="102" r="30" fill="#fff" opacity=".07"/>`); map(['con_tact'], 'tact');
+  // medical module
+  reg('ad8232', 256, 200, `<rect x="4" y="4" width="248" height="192" rx="10" fill="#b0263a"/>${Array.from({ length: 6 }, (_, i) => `<circle cx="${30 + i * 30}" cy="178" r="9" fill="url(#g)"/><circle cx="${30 + i * 30}" cy="178" r="4" fill="#3b0d14"/>`).join('')}<rect x="168" y="24" width="72" height="56" rx="6" fill="#16181c"/><circle cx="204" cy="52" r="14" fill="#3a3d43"/><rect x="40" y="40" width="70" height="70" rx="6" fill="url(#b)"/>${T(75, 75, 'AD8232', 14)}${T(120, 140, 'HEART RATE', 15, '#f8d4da')}`); map(['med_ad8232'], 'ad8232');
+  // energy sources
+  reg('wind', 220, 256, `<rect x="104" y="96" width="12" height="156" fill="#cfd4da"/><rect x="80" y="244" width="60" height="10" rx="3" fill="#8c929b"/><rect x="96" y="78" width="40" height="22" rx="8" fill="#e7eaee"/><circle cx="110" cy="88" r="9" fill="#9aa0a8"/><path d="M110 88 L104 6 L116 6 Z" fill="#f4f6f8" stroke="#aab0b8"/><path d="M110 88 L188 128 L180 138 Z" fill="#f4f6f8" stroke="#aab0b8"/><path d="M110 88 L32 128 L40 138 Z" fill="#f4f6f8" stroke="#aab0b8"/>`); map(['gen_wind'], 'wind');
+  reg('dyn', 256, 200, `<circle cx="96" cy="104" r="84" fill="none" stroke="#2c2f34" stroke-width="12"/><circle cx="96" cy="104" r="12" fill="#6b7078"/>${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<line x1="96" y1="104" x2="${96 + 78 * Math.cos(a)}" y2="${104 + 78 * Math.sin(a)}" stroke="#aab0b8" stroke-width="2"/>`; }).join('')}<rect x="176" y="40" width="64" height="44" rx="10" fill="url(#m)"/><circle cx="182" cy="62" r="14" fill="#2c2f34"/><rect x="214" y="84" width="8" height="56" fill="#c8102e"/><rect x="230" y="84" width="8" height="56" fill="#1f2226"/>`); map(['gen_dynamo'], 'dyn');
 })();
 
         window.onload = function () {
