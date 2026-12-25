@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" class="dark">
 <head>
-<script>(function(){try{var V='3.8.10',u=JSON.parse(localStorage.getItem('spark_upd')||'null'),hm=/[#&]upd=([0-9.]+)/.exec(location.hash);if(hm&&(!u||u.v!==hm[1]))u={v:hm[1],tries:0};if(!u||!u.v)return;
+<script>(function(){try{var V='3.8.11',u=JSON.parse(localStorage.getItem('spark_upd')||'null'),hm=/[#&]upd=([0-9.]+)/.exec(location.hash);if(hm&&(!u||u.v!==hm[1]))u={v:hm[1],tries:0};if(!u||!u.v)return;
 var c=function(a,b){a=a.split('.');b=b.split('.');for(var i=0;i<3;i++){var d=(+a[i]||0)-(+b[i]||0);if(d)return d}return 0};
 if(c(u.v,V)<=0||(u.tries|0)>=2)return;u.tries=(u.tries|0)+1;localStorage.setItem('spark_upd',JSON.stringify(u));
 var fail=function(){u.tries=9;localStorage.setItem('spark_upd',JSON.stringify(u));location.reload()};
@@ -8593,7 +8593,7 @@ ${aiCatalogText()}`;
             if (!state.project.id) { state.project.id = 'p' + Date.now().toString(36); state.project.created = Date.now(); }
             const l = PJ.list().filter(p => p.id !== state.project.id), m = vmMcu();
             l.unshift({ id: state.project.id, name: state.project.name, desc: state.project.desc, board: m ? COMPONENT_CATALOG[m.type].name : '—', parts: state.components.length, updated: Date.now(), data: snapshotProject() });
-            if (PJ.save(l.slice(0, 40)) && !silent) { appendSerialLog('[PROJECT] تم حفظ «' + state.project.name + '» في مكتبة المشاريع.'); projRefresh(); }
+            if (PJ.save(l.slice(0, 80)) && !silent) { appendSerialLog('[PROJECT] تم حفظ «' + state.project.name + '» في مكتبة المشاريع.'); projRefresh(); }
             projBadge();
         }
         setInterval(() => { if (state.project.id && state.components.length) projSaveCurrent(true); }, 45000);
@@ -13931,7 +13931,7 @@ html:not(.light) #canvasViewport.cad-grid,html:not(.light) #canvasWorld:not(.bp)
         })();
 
 // ===== Phase 29: accounts, plans, signed activation codes, feature gating (state kept private in a closure) =====
-        const SPARK_VER = '3.8.10', SPARK_WA = '972597782808', SPARK_MAIL = 'SimLab2026@gmail.com';
+        const SPARK_VER = '3.8.11', SPARK_WA = '972597782808', SPARK_MAIL = 'SimLab2026@gmail.com';
         const SPARK_PUB = { "kty": "EC", "crv": "P-256", "x": "mGYmDUKsWcBJB2ppz7MfTBP9yMozRzHkKJ4r34rmxMk", "y": "8HEv5TvHFZZdT9BXwfeVTg7Mvhmuqad8uw6ePdvs61k" };
         // tiny key-value store in IndexedDB (shared with the updater)
         const sparkKV = (function () {
@@ -13965,7 +13965,7 @@ html:not(.light) #canvasViewport.cad-grid,html:not(.light) #canvasWorld:not(.bp)
             async function anchor(created) { const a = +LS.g('spark_dv') || 0, b = +(await sparkKV.get('dv')) || 0, all = [created, a, b].filter(x => x > 0), m = all.length ? Math.min(...all) : 0; if (m) { if (m !== a) LS.s('spark_dv', String(m)); if (m !== b) sparkKV.set('dv', m); } return m; }
             // short codes (SPK-XXXX-XXXX-XXXX): looked up in lic.json, a list signed with the same key and published on GitHub.
             // only hashes are public; the signed copy is cached so the app keeps working offline after the first activation.
-            const SHORT = /^SPK-?([2-9A-HJ-NP-Z]{4})-?([2-9A-HJ-NP-Z]{4})-?([2-9A-HJ-NP-Z]{4})$/;
+            const SHORT = /^(?:SPK)?-?([2-9A-HJ-NP-Z]{4})-?([2-9A-HJ-NP-Z]{4})-?([2-9A-HJ-NP-Z]{4})$/;
             async function licRead() { try { const j = JSON.parse(LS.g('spark_lic') || 'null'); if (j && j.body && j.sig && await sparkVerify(j.body, j.sig)) return JSON.parse(j.body); } catch (e) { } return null; }
             async function licList(net) {
                 let L = await licRead(); if (!net) return L;
@@ -13979,12 +13979,21 @@ html:not(.light) #canvasViewport.cad-grid,html:not(.light) #canvasWorld:not(.bp)
                 return L;
             }
             window.sparkLicRefresh = async () => { if (!S.a || !SHORT.test(String(S.a.code || '').toUpperCase())) return; const a = (await licRead() || {}).at, L = await licList(true); if (L && L.at !== a) await resolve(); };
+            // accepts what people really paste: invisible marks, long dashes, Arabic digits, missing SPK, or a whole message holding the short and/or the long code
+            const cleanCode = t => String(t || '').normalize('NFKC').replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\u00ad\u061c]/g, '').replace(/[\u2010-\u2015\u2212\u0640]/g, '-').replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660).replace(/[\u06f0-\u06f9]/g, d => d.charCodeAt(0) - 0x6f0);
             async function verify(code, email, net) {
+                const t = cleanCode(code), long = (t.match(/[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{80,}/) || [])[0], flat = t.replace(/\s+/g, ''), G = '[\\s-]*([2-9A-HJ-NP-Z]{4})';
+                const m = SHORT.test(flat.toUpperCase()) ? flat.toUpperCase().match(SHORT) : t.toUpperCase().match(new RegExp('SPK' + G + G + G + '(?![A-Z0-9])'));
+                let r = null; if (m) { const k = 'SPK-' + m.slice(1, 4).join('-'); r = await verify1(k, email, net); r.c = k; if (!r.err) return r; }
+                if (long || !r) { const k = long || flat, q = await verify1(k, email, net); q.c = k; if (!q.err || !r) return q; }
+                return r;
+            }
+            async function verify1(code, email, net) {
                 const c = String(code || '').trim().replace(/\s+/g, ''), sm = c.toUpperCase().match(SHORT);
                 if (sm) {
                     const h = (await sparkSha('spark-lic|' + sm[1] + sm[2] + sm[3])).slice(0, 20); let L = await licList(false), e = L && L.c && L.c[h];
                     if (!e && net) { L = await licList(true); e = L && L.c && L.c[h]; }
-                    if (!e) return { err: L ? 'كود غير معروف أو تم إيقافه' : 'تعذّر التحقق من الكود — اتصل بالإنترنت مرة واحدة لإتمام التفعيل' };
+                    if (!e) return { err: L ? 'هذا الكود غير مسجّل في قائمة التفعيل أو تم إيقافه — الصق الكود الطويل إن وصلك، أو تواصل مع الدعم' : 'تعذّر التحقق من الكود — اتصل بالإنترنت مرة واحدة لإتمام التفعيل' };
                     const [t, x, eh, cls, crl, cn, cnm] = e; if (!PLAN[t]) return { err: 'كود غير معروف' };
                     if (email && eh && eh !== '*' && eh !== (await sparkSha('spark-mail|' + email.toLowerCase())).slice(0, 12)) return { err: 'هذا الكود مخصص لبريد آخر' };
                     const exp = x && x !== '0' ? new Date(x.slice(0, 4) + '-' + x.slice(4, 6) + '-' + x.slice(6, 8) + 'T23:59:59').getTime() : 0;
@@ -14002,8 +14011,8 @@ html:not(.light) #canvasViewport.cad-grid,html:not(.light) #canvasWorld:not(.bp)
                 return { t, e, exp, n };
             }
             const SNAP = 'spark_act_v1';      // device copy of a working activation: users enter the code once, it keeps working while the subscription is valid
-            const snapW = () => { try { if (S.a && S.a.code && S.a.code !== '\u00a7') LS.s(SNAP, btoa(unescape(encodeURIComponent(JSON.stringify({ a: S.a, l: LS.g('spark_lic') }))))); } catch (e) { } };
-            const snapR = async () => { try { const j = JSON.parse(decodeURIComponent(escape(atob(LS.g(SNAP) || '')))); if (j && j.a && j.a.code && j.a.h === await seal(j.a)) { if (j.l && !LS.g('spark_lic')) LS.s('spark_lic', j.l); return j.a; } } catch (e) { } return null; };
+            const snapW = () => { try { if (S.a && S.a.code && S.a.code !== '\u00a7') { const v = btoa(unescape(encodeURIComponent(JSON.stringify({ a: S.a, l: LS.g('spark_lic') })))); LS.s(SNAP, v); sparkKV.set('act', v); } } catch (e) { } };
+            const snapR = async () => { for (const raw of [LS.g(SNAP), await sparkKV.get('act')]) { try { const j = JSON.parse(decodeURIComponent(escape(atob(raw || '')))); if (j && j.a && j.a.code && j.a.h === await seal(j.a)) { if (j.l && !LS.g('spark_lic')) LS.s('spark_lic', j.l); return j.a; } } catch (e) { } } return null; };      // second copy in IndexedDB: the activation survives a wiped browser storage
             const save = async () => { S.a.h = await seal(S.a); LS.s('spark_acct_v1', JSON.stringify(S.a)); snapW(); };
             function daysLeft() { if (S.lic) return S.lic.exp ? Math.ceil((S.lic.exp - now()) / 864e5) : Infinity; if (!S.a) return 0; return Math.ceil((S.a.created + 30 * 864e5 - now()) / 864e5); }
             // Student plan: free for a month (above). Cloud AI assistant: 7 free days from first use (once per device, sealed), then it needs Engineer/Developer.
@@ -14126,7 +14135,7 @@ html:not(.light) #canvasViewport.cad-grid,html:not(.light) #canvasWorld:not(.bp)
                     const a = { name: name.slice(0, 60), email: email.slice(0, 90), org: org.slice(0, 80), role: plan, created: Date.now(), code: '' };
                     if (own || plan !== 'student' || expired) {
                         if (!code) return err.textContent = 'أدخل كود التفعيل'; $('accGo').disabled = true; const r = await verify(code, own ? '' : email, true); $('accGo').disabled = false; if (r.err) return err.textContent = r.err;
-                        if (own && r.t !== 'owner') return err.textContent = 'هذا الكود ليس كود فريق التطوير'; a.code = code.replace(/\s+/g, ''); a.role = r.t;
+                        if (own && r.t !== 'owner') return err.textContent = 'هذا الكود ليس كود فريق التطوير'; a.code = r.c; a.role = r.t;
                     }
                     a.created = await anchor(a.created) || a.created; S.a = a; await save(); await resolve();
                     if (!S.tier) { err.textContent = 'انتهت الفترة المجانية على هذا الجهاز — يلزم كود تفعيل.'; plan = 'engineer'; S.a = null; LS.d('spark_acct_v1'); return sync(); }
@@ -14152,12 +14161,12 @@ ${own ? `<div class="acc-own"><b><i class="fa-solid fa-user-gear"></i> أدوا�
 <table class="acc-tbl" style="--c:${p.c}"><tr><th>الميزة</th>${vis.map(([k, q]) => `<th class="${k === t ? 'me' : ''}">${q.n}<br><small dir="ltr">$${q.px}/شهر</small></th>`).join('')}</tr>${rows.map(r => `<tr><td>${r[0]}</td>${vis.map(([, q]) => `<td>${q.lv >= r[1] ? '<i class="fa-solid fa-circle-check y"></i>' : '<i class="fa-solid fa-lock n"></i>'}</td>`).join('')}</tr>`).join('')}</table>
 ${own ? '' : `<div class="acc-sec"><div class="acc-f"><label>ترقية الباقة بكود تفعيل<div style="display:flex;gap:6px"><input id="accUp" dir="ltr" autocomplete="off" placeholder="الصق كود التفعيل" style="flex:1;font-family:monospace;font-size:12px"><button class="acc-btn pri" id="accUpGo"><i class="fa-solid fa-key"></i>تفعيل</button></div></label><div class="acc-err" id="accUpErr"></div>${waBtn(t === 'developer' ? 'developer' : t === 'engineer' ? 'developer' : 'engineer', S.a)}</div></div>`}
 <div class="acc-act"><button class="acc-btn" id="accOut"><i class="fa-solid fa-right-from-bracket"></i>تسجيل الخروج</button><span style="flex:1"></span><span class="acc-mut">© م. مهند عادل البريم</span></div>`);
-                const up = $('accUpGo'); if (up) up.onclick = async () => { const r = await verify($('accUp').value, S.a.email, true); if (r.err) return $('accUpErr').textContent = r.err; if (r.t === 'owner') return $('accUpErr').textContent = 'استخدم «دخول فريق التطوير» لهذا الكود'; S.a.code = $('accUp').value.trim().replace(/\s+/g, ''); S.a.role = r.t; await save(); await resolve(); panel(); try { sxToast('تم التفعيل — باقة ' + PLAN[S.tier].n); } catch (e) { } };
+                const up = $('accUpGo'); if (up) up.onclick = async () => { const r = await verify($('accUp').value, S.a.email, true); if (r.err) return $('accUpErr').textContent = r.err; if (r.t === 'owner') return $('accUpErr').textContent = 'استخدم «دخول فريق التطوير» لهذا الكود'; S.a.code = r.c; S.a.role = r.t; await save(); await resolve(); panel(); try { sxToast('تم التفعيل — باقة ' + PLAN[S.tier].n); } catch (e) { } };
                 m.querySelectorAll('[data-as]').forEach(b => b.onclick = () => { S.as = b.dataset.as || null; chip(); markLib(); markNav(); panel(); });
                 const u = $('accUpd'); if (u) u.onclick = () => { try { sparkUpdateCheck(true); } catch (e) { } };
                 $('accOut').onclick = function () {   // two-step confirm (browser confirm() is blocked inside embedded pages)
                     if (!this.dataset.sure) { this.dataset.sure = '1'; this.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>اضغط مرة ثانية لتأكيد الخروج'; this.style.borderColor = '#c0564c'; this.style.color = '#e5786d'; setTimeout(() => { if (this.isConnected) { delete this.dataset.sure; this.innerHTML = '<i class="fa-solid fa-right-from-bracket"></i>تسجيل الخروج'; this.style.borderColor = this.style.color = ''; } }, 4000); return; }
-                    const k = S.a; S.a = null; S.as = null; LS.d('spark_acct_v1'); LS.d(SNAP); S.tier = null; S.lic = null; closeMd(); chip(); try { if (state.running) toggleSimulation(); } catch (e) { } login({ name: k.name, email: k.email === 'owner@spark' ? '' : k.email, org: k.org });
+                    const k = S.a; S.a = null; S.as = null; LS.d('spark_acct_v1'); LS.d(SNAP); sparkKV.set('act', ''); S.tier = null; S.lic = null; closeMd(); chip(); try { if (state.running) toggleSimulation(); } catch (e) { } login({ name: k.name, email: k.email === 'owner@spark' ? '' : k.email, org: k.org });
                 };
             }
             function upsell(html, p) { modal(`<div class="acc-hd" style="--c:#d9a441"><span class="av"><i class="fa-solid fa-lock"></i></span><div><b style="font-size:16px">غير متاحة في باقتك الحالية</b><div class="acc-mut">باقتك: ${(PLAN[S.as || S.tier] || { n: '—' }).n}</div></div></div><div style="padding:16px 20px 6px;font-size:14px;line-height:1.9">${html}</div><div class="acc-sec"><div class="acc-mut" style="margin-bottom:8px">الأسعار الشهرية: طالب 5$ · مهندس 7$ · مطوّر 10$</div>${waBtn(p && p.lv >= 3 ? 'developer' : 'engineer', S.a)}</div><div class="acc-act"><button class="acc-btn pri" id="accGoPanel"><i class="fa-solid fa-key"></i>لدي كود تفعيل</button><button class="acc-btn" data-x>لاحقاً</button></div>`, 470); $('accGoPanel').onclick = panel; }
@@ -14178,10 +14187,10 @@ ${own ? '' : `<div class="acc-sec"><div class="acc-f"><label>ترقية البا
             sxNavSync = (o => function () { const r = o.apply(this, arguments); markNav(); return r; })(sxNavSync);
             // public, read-only surface
             window.accPanel = panel;
-            window.sparkAcc = Object.freeze({ waTo: t => 'https://wa.me/' + SPARK_WA + '?text=' + encodeURIComponent(t), signOut: () => { const k = S.a; if (!k) return; S.a = null; S.as = null; LS.d('spark_acct_v1'); LS.d(SNAP); S.tier = null; S.lic = null; try { closeMd(); } catch (e) { } chip(); try { if (state.running) toggleSimulation(); } catch (e) { } login({ name: k.name, email: k.email === 'owner@spark' ? '' : k.email, org: k.org }); try { dispatchEvent(new Event('spark-acct')); } catch (e) { } }, cls: () => S.a && S.lic && S.lic.cls && !S.as ? Object.assign({ code: S.a.code, email: S.a.email, name: S.a.name, exp: S.lic.exp }, S.lic.cls) : null, info: () => ({ signedIn: !!S.a, tier: S.tier, view: S.as || S.tier, days: daysLeft(), ai: S.tier === 'student' ? (!S.ai ? 'new' : aiOn() ? aiLeft() : 'ended') : '', name: S.a && S.a.name }), can: f => can(f), recheck: async () => { await resolve(); if (S.ready && S.a && !S.tier && !$('accOv')) { closeMd(); login({ name: S.a.name, email: S.a.email, org: S.a.org, expired: true }); } }, profile: async () => S.a ? { name: S.a.name, email: S.a.email, org: S.a.org || '', tier: S.tier || 'none', days: daysLeft() === Infinity ? 'دائم' : String(daysLeft()), ch: S.a.code ? (await sparkSha(S.a.code)).slice(0, 16) : '' } : null, trialFrom: async ts => { ts = +ts; if (!(ts > 1.6e12) || ts > Date.now() || !S.a || S.lic) return; const b = +LS.g('spark_dv') || Infinity; if (ts >= b) return; await anchor(ts); await resolve(); if (!S.tier && S.a && !$('accOv')) login({ name: S.a.name, email: S.a.email, org: S.a.org, expired: true }); }, waLink: () => wa(null, S.a) });
+            window.sparkAcc = Object.freeze({ waTo: t => 'https://wa.me/' + SPARK_WA + '?text=' + encodeURIComponent(t), signOut: () => { const k = S.a; if (!k) return; S.a = null; S.as = null; LS.d('spark_acct_v1'); LS.d(SNAP); sparkKV.set('act', ''); S.tier = null; S.lic = null; try { closeMd(); } catch (e) { } chip(); try { if (state.running) toggleSimulation(); } catch (e) { } login({ name: k.name, email: k.email === 'owner@spark' ? '' : k.email, org: k.org }); try { dispatchEvent(new Event('spark-acct')); } catch (e) { } }, cls: () => S.a && S.lic && S.lic.cls && !S.as ? Object.assign({ code: S.a.code, email: S.a.email, name: S.a.name, exp: S.lic.exp }, S.lic.cls) : null, info: () => ({ signedIn: !!S.a, tier: S.tier, view: S.as || S.tier, days: daysLeft(), ai: S.tier === 'student' ? (!S.ai ? 'new' : aiOn() ? aiLeft() : 'ended') : '', name: S.a && S.a.name }), can: f => can(f), recheck: async () => { await resolve(); if (S.ready && S.a && !S.tier && !$('accOv')) { closeMd(); login({ name: S.a.name, email: S.a.email, org: S.a.org, expired: true }); } }, profile: async () => S.a ? { name: S.a.name, email: S.a.email, org: S.a.org || '', tier: S.tier || 'none', days: daysLeft() === Infinity ? 'دائم' : String(daysLeft()), ch: S.a.code ? (await sparkSha(S.a.code)).slice(0, 16) : '' } : null, trialFrom: async ts => { ts = +ts; if (!(ts > 1.6e12) || ts > Date.now() || !S.a || S.lic) return; const b = +LS.g('spark_dv') || Infinity; if (ts >= b) return; await anchor(ts); await resolve(); if (!S.tier && S.a && !$('accOv')) login({ name: S.a.name, email: S.a.email, org: S.a.org, expired: true }); }, waLink: () => wa(null, S.a) });
             // ---------- boot ----------
             try { S.a = JSON.parse(LS.g('spark_acct_v1') || 'null'); } catch (e) { }
-            const boot = async () => { try { if (window.sparkVaultReady) { await window.sparkVaultReady; S.a = JSON.parse(LS.g('spark_acct_v1') || 'null'); } } catch (e) { } if (!S.a) S.a = await snapR(); try { if (S.a && SHORT.test(String(S.a.code || '').toUpperCase()) && !(await licRead())) await licList(true); } catch (e) { } await resolve(); S.ready = true; setTimeout(() => { try { sparkLicRefresh(); } catch (e) { } }, 6000); if (!S.a) login(); else if (!S.tier) login({ name: S.a.name, email: S.a.email, org: S.a.org, expired: true }); else if (S.tier === 'student' && !S.lic && daysLeft() <= 5) try { sxToast('متبقٍ ' + daysLeft() + ' أيام من الفترة المجانية'); } catch (e) { } if (S.tier === 'student' && !S.lic && daysLeft() <= 7) try { sparkNotify({ id: 't:' + daysLeft(), title: 'متبقٍ ' + daysLeft() + ' أيام من الفترة المجانية', text: 'اطلب كود تفعيل من صفحة حسابك لمتابعة العمل دون انقطاع.', ic: 'fa-hourglass-half', act: 'account' }); } catch (e) { } };
+            const boot = async () => { try { if (window.sparkVaultReady) { await window.sparkVaultReady; S.a = JSON.parse(LS.g('spark_acct_v1') || 'null'); } } catch (e) { } if (!S.a) { S.a = await snapR(); if (S.a) LS.s('spark_acct_v1', JSON.stringify(S.a)); } try { if (S.a && SHORT.test(String(S.a.code || '').toUpperCase()) && !(await licRead())) await licList(true); } catch (e) { } await resolve(); S.ready = true; setTimeout(() => { try { sparkLicRefresh(); } catch (e) { } }, 6000); if (!S.a) login(); else if (!S.tier) login({ name: S.a.name, email: S.a.email, org: S.a.org, expired: true }); else if (S.tier === 'student' && !S.lic && daysLeft() <= 5) try { sxToast('متبقٍ ' + daysLeft() + ' أيام من الفترة المجانية'); } catch (e) { } if (S.tier === 'student' && !S.lic && daysLeft() <= 7) try { sparkNotify({ id: 't:' + daysLeft(), title: 'متبقٍ ' + daysLeft() + ' أيام من الفترة المجانية', text: 'اطلب كود تفعيل من صفحة حسابك لمتابعة العمل دون انقطاع.', ic: 'fa-hourglass-half', act: 'account' }); } catch (e) { } };
             if (document.readyState === 'complete') setTimeout(boot, 200); else addEventListener('load', () => setTimeout(boot, 200));
             setInterval(() => { if (S.a && S.tier && !S.lic && daysLeft() <= 0) { resolve().then(() => { if (!S.tier) login({ name: S.a.name, email: S.a.email, org: S.a.org, expired: true }); }); } }, 600000);
         })();
@@ -14286,7 +14295,7 @@ ${own ? '' : `<div class="acc-sec"><div class="acc-f"><label>ترقية البا
             // ---------- terms + what's new ----------
             const card = (t, h) => { const o = document.getElementById('spDoc'); if (o) o.remove(); const m = document.createElement('div'); m.id = 'spDoc'; m.dir = 'rtl'; m.style.cssText = 'position:fixed;inset:0;z-index:310;background:rgba(10,12,15,.6);display:flex;align-items:center;justify-content:center;padding:16px'; m.onclick = e => { if (e.target === m || e.target.closest('[data-x]')) m.remove(); }; m.innerHTML = `<div style="width:min(620px,100%);max-height:88vh;overflow:auto;background:var(--sp-surf,#1c2128);color:var(--sp-txt,#d5dae1);border:1px solid var(--sp-line,#353c46);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.4)"><div style="display:flex;align-items:center;padding:16px 20px;border-bottom:1px solid var(--sp-line,#353c46)"><b style="font-size:16px;flex:1">${t}</b><button data-x style="background:none;border:0;color:inherit;font-size:16px;cursor:pointer;opacity:.7">✕</button></div><div style="padding:16px 20px;font-size:13.5px;line-height:2">${h}</div></div>`; document.body.appendChild(m); };
             window.sparkTerms = () => card('شروط الاستخدام والخصوصية', `<b>الترخيص</b><br>منصة SimLab ملك حصري للمهندس مهند عادل البريم. يُمنح المستخدم ترخيص استخدام شخصي حسب باقته، ولا يجوز إعادة بيع المنصة أو أكواد التفعيل أو مشاركتها أو تعديل المنصة لتجاوز الباقات.<br><br><b>أكواد التفعيل</b><br>الكود شخصي ومرتبط ببريد صاحبه ومدته، ويحق للإدارة إيقاف أي كود يُساء استخدامه.<br><br><b>الخصوصية</b><br>مشاريعك وأكوادك البرمجية تُحفظ على جهازك فقط. عند اتصالك بالإنترنت تُرسل المنصة إلى مالك المنصة بيانات الاشتراك فقط: الاسم، البريد، الجهة، الباقة، رقم الإصدار ووقت آخر استخدام — لإدارة الاشتراكات والدعم الفني، ولا تُشارك مع أي طرف آخر. تتصل المنصة كذلك لفحص التحديثات، ولخدمات الذكاء الاصطناعي إن فعّلتها بمفتاحك الخاص.<br><br><b>إخلاء المسؤولية</b><br>المحاكاة تعليمية وتقريبية. راجع مختصاً قبل تنفيذ دوائر الجهد العالي أو التطبيقات الحساسة، والتزم بقواعد السلامة الكهربائية.<br><br><b>الدعم</b><br>للاستفسار أو الإبلاغ عن مشكلة أو الاشتراك: واتساب <span dir="ltr">+970 597 782 808</span> أو البريد <span dir="ltr">${SPARK_MAIL}</span> — من قائمة «مساعدة» ← «تواصل معنا».`);
-            window.sparkNews = () => card('ما الجديد — الإصدار ' + SPARK_VER, `<b>الإصدار 3.8.10</b><br>• أداء الجوال: الاستوديو ثلاثي الأبعاد يحرّر ذاكرة القطع القديمة (لا تباطؤ مع طول الاستخدام)، مهلات للتحديث والجسر، بحث أسرع في المكتبات، وتطبيق أصغر.<br>• 🔌 أسلاك توصيل ثلاثية الأبعاد تلقائية بين القطع: تغذية (أحمر/أسود)، إشارات ملوّنة إلى المتحكم، ومحركات — تتحدّث مع كل تعديل ويمكن إخفاؤها من «👁 عرض».<br>• الشريط العلوي بتدرجات نحاسية موحّدة لكل زر، والأحمر للإغلاق فقط.<br>• ورشة الروبوت على الجوال: تمرير قائمة القطع سلس (الإضافة بالنقر، والسحب بعد ضغطة مطوّلة)، شريط علوي لا يُقصّ، أدوات العرض في زر واحد قابل للطيّ، شريط التعديل يظهر عند تحديد قطعة فقط، ومقبض لتكبير المشهد أو اللوحة.<br><b>الإصدار 3.8.9</b><br>• 🛠 ورشة الروبوت: شاشة تعديل كاملة كمختبر روبوتات ثلاثي الأبعاد — مكتبة قطع بالبحث والسحب والإفلات، أدوات تحريك ورفع وتدوير مع شبكة وتكديس تلقائي، خصائص رقمية وتثبيت على الأذرع، محرر كود مع رفع وتشغيل فوري، وفحص تركيب يلوّن القطع المعلّقة أو المتداخلة بالأحمر.<br><b>الإصدار 3.8.8</b><br>• 4 خطوط إنتاج جديدة (فرز الأقراص الدوائية، غسيل وتجفيف العبوات، خلية تجميع بتثبيت هوائي، تقطيع ووزن وتغليف) بخزانة تحكم وأكواد كاملة.<br>• 4 روبوتات جديدة: إسعاف بصندوق مبرّد، مجنزرة بحث وإنقاذ بكاميرا حرارية وLoRa، مركبة تصوير بجيمبال، ومُعيد إشارة بسارية — مع تطبيق التحكم والتقرير.<br>• التقرير يضم خريطة تغطية الإشارة، علامات الحياة، تسرّب الغاز واللقطات.<br>• كل قطعة في المشاريع الميكانيكية متصلة فعلياً بقاعدة أو دعامة أو ذراع، ولا تداخل بين القطع.<br>• تثبيت حركي: الملقط وكأس الشفط ولوح المكبس والشوكة والباب وذراع الحفّار تتحرك مع طرف الأسطوانة أو عربة اللولب كقطعة واحدة، مع خيار «تثبيت على» لأي قطعة.<br>• لا قطع معلّقة: أعمدة وإطارات تثبيت لكل قطعة مرتفعة في كل المشاريع، وفحص آلي يثبت صفر تداخل وصفر قطع طائرة.<br>• عصا قيادة أرشق: منطقة ميتة ومنحنى سلس، دوران موحّد لكل الهياكل، والكاميرا تعود خلف الروبوت أثناء القيادة.<br><b>الإصدار 3.8.7</b><br>• استوديو الروبوتات: واجهة جديدة، قوائم منظمة بخمسة أقسام، أزرار سريعة (تشغيل، رجوع، حفظ، ملء الشاشة، تدوير أفقي) ومساحة محاكاة أكبر.<br>• لوحة المحاكاة: سرعة 0.5×/1×/2× وإيقاف وخطوة، أوضاع كاميرا، أرضية زلقة/خشنة، صناديق اختبار، وتشغيل يدوي لكل مشغّل مع قراءات حية.<br>• نيوماتيك وهيدروليك وعلب تروس وآليات متحركة بحساباتها، ووضع تجهيز الطباعة 3D مع تصدير STL.<br>• 🚒 روبوت إطفاء ذكي: تطبيق هاتف بأيقونة عائمة قابلة للسحب، بث الكاميرا والتحكم لجوال آخر عبر جسر SimLab، إشارة RSSI، وتقرير مهمة بالمسار والمياه.<br>• 🏭 خطوط إنتاج: مخبز، بسكويت، تعبئة عبوات، فرز وتخزين — و35 مشروعاً هندسياً جاهزاً بأكوادها.<br>• 🏭 خزانة تحكم صناعية لخطوط الإنتاج: قواطع MCB وحماية حرارية، طوارئ E-Stop مع Reset، مفتاح AUTO/OFF/MANUAL، عدّاد kW/A/kWh، ومجاري كابلات.<br>• لمس كامل: تدوير بإصبع، تكبير وتحريك بإصبعين، وأزرار + − ⌖؛ العصا تقود دائماً، وتدوير الشاشة الحقيقي في التطبيق.<br>• ⚡ طبلون تحكم وحماية تفاعلي (HMI، قواطع لكل دائرة، مرحّل حراري TEST/RESET، طوارئ، مفتاح دوّار)، وأزرار سفلية ذكية (إضاءة، بوق بصوت، ملقط، كاميرا) وقائمة محركات بأيقونات.<br>• تدقيق ترتيب وأحمال كل الروبوتات الجاهزة: صفر تداخل، مركز ثقل متوازن، وعزم محركات كافٍ.<br><b>الإصدار 3.8.6</b><br>• PCB: لوحات Pico وSTM32 وNodeMCU وD1 mini وC3 وS3 صار لها قدم بأرجلها الحقيقية بدل قدم ESP32.<br>• توجيه PCB أكثر ثباتاً (ميزانية زمن أكبر) — مثال IoT الاحترافي يوجَّه كاملاً.<br><b>الإصدار 3.8.5</b><br>• 8 مشاريع صحية لغزة بدون إنترنت: حاضنة/مدفئة حديثي الولادة، حقيبة العلامات الحيوية والفرز، مراقب سلسلة التبريد، مراقب مكثّف الأكسجين، قطّارة وريدية ذكية، تعقيم UV-C، محطة طاقة طبية، نظام نداء المرضى (مستقبِل + وحدة سرير).<br><b>الإصدار 3.8.4</b><br>• 3 مشاريع احترافية جديدة: محطة مراقبة طاقة ومناخ عبر MQTT، تحكم لاسلكي LoRa بمضخة بئر (عقدتان مع تأكيد وإعادة إرسال)، ووحدة تحكم صناعية لمحرك 12–24V بحماية كاملة.<br>• استوديو الروبوتات: شريط قوائم منسدلة (ملف، الروبوتات، البيئة، عرض، أدوات) وقائمة واحدة على الجوال، وأقسام جانبية قابلة للطي، وهوية نحاسية.<br>• 12 روبوتاً جاهزاً جديداً، 8 قطع ميكانيكية (بكرة، رولمان، جريدة مسننة، بروفايل 2020، عجلة كروية، نابض، وصلة محور، حامل محرك)، و5 بيئات (بيت بلاستيكي، أنقاض، مستشفى، مدينة، متاهة كبيرة).<br>• إصلاح معادلة حساس الحرارة في مشروع الصيدلية.<br><b>الإصدار 3.8.3</b><br>• عنصر جديد: موديول باور بانك جاهز بشحن سريع 22.5W وشاشة رقمية لنسبة الشحن ومخرجي USB-A ومنفذ USB-C للدخل والخرج.<br>• مشروع جديد: لوحة باور بانك حاملة للموديول مع خليتي 18650 على التوازي وفيوز وحماية DW01A بموسفتين وزر تشغيل.<br><b>الإصدار 3.8.2</b><br>• كل لوحات PCB تحمل على وجهها السفلي عبارة «تصميم بواسطة م. مهند البريم» (في ملفات التصنيع وفي العرض).<br>• زر «عرض من الأسفل» في المخطط ثنائي الأبعاد، وإصلاح منظر الوجه السفلي في المجسّم 3D.<br>• منفذ الشاشة على اللوحة صار واضحاً باسم LCD مع سلك ملوّن للشاشة في المجسّم.<br>• جسر SimLab: محاولة الاتصال عبر localhost أيضاً، ورابط مباشر لفتح المنصة من المتصفح إذا تعذّر الاتصال من تطبيق الويندوز.<br>• عنصر جديد: شريحة باور بانك بشحن سريع IP5328P (QC/PD) في مكتبة SMD.<br>• تحسين توجيه الشرائح الدقيقة (QFN) في تصميم PCB.<br><b>الإصدار 3.8.1</b><br>• تصميم PCB: منافذ الشحن والمداخل والمخارج (USB-C وMicro-USB وUSB-A وجاك DC وموصلات JST ومرابط الأسلاك وأسلاك البطارية) توضع تلقائياً على حافة اللوحة وفتحتها للخارج.<br>• إصلاح عرض الأرقام ذات اللاحقة في محرر الكود (مثل 600000UL و 1.5f) التي كانت تختفي من العرض.<br><b>الإصدار 3.8.0</b><br>• مجسّمات 3D واقعية لعناصر SMD والمنافذ بمقاسات الداتاشيت ومكتبة KiCad: USB-C وMicro-USB وUSB-A وجاك DC وموصلات JST وحامل CR2032 والمرابط والأزرار، والشرائح بأرجلها وكتابتها، وموديول ESP32 بهوائيه.<br>• تصحيح الكتابة المقلوبة على الموديولات في عرض 3D، وتصحيح منافذ شريحة IP5306.<br>• 11 دائرة SMD أساسية جاهزة (موسفت، حماية قطبية، رافع وخافض جهد، عازل ضوئي، مضخّم، مقارن…).<br>• مشاريع غزة SMD جديدة: ري بالتنقيط بالطاقة الشمسية، تسميد آلي EC + pH، ومحطة تنقية مياه شرب مع تعقيم UV.<br>• لوحات BMS: حماية وموازنة 2S، موازن 4S، وBMS ذكي 4S بالمتحكم ESP32-C3.<br>• صيدلية ذكية: منبّه مواعيد الأدوية ونوعها مع زر تأكيد وتنبيه فوات الجرعة ومراقبة حرارة الحفظ.<br>• عناصر جديدة: منظم خافض MP1584EN، حماية HY2120، موازن HY2213، مشغّل ULN2003A، وخلية ليثيوم تُوصل على التوالي.<br>• إصلاح: مخرج 3.3V في لوحات ESP32-C3 وS3 وPico صار يغذّي الحساسات في المحاكاة.<br><b>الإصدار 3.7.0</b><br>• مكتبة SMD جديدة (47 عنصراً): مقاومات ومكثفات وليدات 0402–1206، كريستال، NTC، WS2812B، ترانزستورات SOT-23، دوائر SOIC/TSSOP/QFN، ATmega328P-AU، CH340C، موديول ESP32-WROOM-32E.<br>• الموصلات والمنافذ: USB-C، Micro-USB، USB-A، مقبس DC، JST-PH/SH، حامل CR2032، ترمينال، زر لمس SMD.<br>• الشحن وبنوك الطاقة: TP4056، IP5306، MT3608، DW01A + FS8205A، AMS1117، ME6211، HT7333، SS34.<br>• الأجهزة الطبية والقابلة للارتداء: AD8232 لتخطيط القلب، وبصمة شريحة MPU6050 (QFN-24).<br>• محرك PCB يدعم عناصر SMD على الوجه العلوي بمسارات دقيقة (0.2 مم) للوحات أصغر.<br>• حزمة تجميع كاملة لباقة المطوّر: طبقة Paste + ملف Pick&Place + قائمة مواد JLCPCB مع أرقام LCSC.<br>• ⛺ مشاريع غزة للخيام (7): منظم شحن شمسي مع حماية البطارية، توليد كهرباء من الرياح مع حماية العواصف، شاحن هواتف بالدراجة أو الذراع، إنذار الحريق وأول أكسيد الكربون، إنارة موفّرة بحساس حركة، توزيع الأحمال حسب البطارية، تعبئة خزان المياه بمضخة شمسية.<br>• عناصر جديدة: توربين رياح، مولّد دراجة/يدوي، شوتكي قدرة 5A.<br>• 8 لوحات جاهزة: باور بانك 5V، شاحن ليثيوم مع حماية، منظم 3.3V، وميض 555، أردوينو مصغّر، ESP32 مصغّرة، جهاز لمراقبة القلب والحركة، ميزان حرارة طبي.<br><b>الإصدار 3.6.10</b><br>• زر المساعد الذكي يحتفظ بلونه وكتابته عند مرور الماوس (إضاءة خفيفة فقط).<br>• القائمة ☰ متكيفة مع شاشة ويندوز بدون تحريك يمين ويسار.<br><b>الإصدار 3.6.9</b><br>• زر «تشغيل المحاكاة» وشريط الحالة في سطر واحد أعلى ساحة العمل، و«لون السلك» صار داخل «أدوات الساحة».<br>• شعار واسم المنصة أكبر، وصندوق «اختر مشروعاً جاهزاً» يظهر كاملاً.<br>• مراجعة توصيلات المشاريع الجاهزة: إكمال أسلاك التغذية والأرضي في المختبرات الأربعة، تغذية ليزر KY-008 من 5V بدل منفذ المتحكم، وتغذية شاشة LCD من 3.3V على Raspberry Pi.<br>• حماية المشاريع المحفوظة بنسخة احتياطية ثانية على الجهاز، وتصدير/استيراد المشروع كملف بدل النسخ واللصق.<br><b>الإصدار 3.6.8</b><br>• الإشعارات أقصى اليسار، ونوع الحساب داخل القائمة ☰، والصيانة داخل الإعدادات.<br>• شريط الحالة صار داخل ساحة العمل فقط، وأدوات الساحة خلف زر واحد يفتح شريطاً أفقياً.<br>• شارة «قيد التطوير · مرحلة تجريبية» حمراء بوميض خافت.<br>• القوائم العلوية بالاسم والأيقونة معاً ومقاسات متكيفة مع كل الشاشات.<br>• أيقونة المنصة صارت نفس أيقونة تطبيق الجوال.<br>• إصلاح مثال حساس المسافة على Raspberry Pi.<br><b>الإصدار 3.6.6</b><br>• شاشة تسجيل الدخول بثيم فاتح يتبع ثيم التطبيق (فاتح أو داكن).<br><b>الإصدار 3.6.5</b><br>• شاشة افتتاحية (Splash) وجولة تعريفية (Onboarding) بعد تسجيل الدخول.<br>• زر «تواصل مع الدعم التقني» في شاشة تسجيل الدخول، وإزالة زر واتساب العائم.<br>• اسم واحد موحّد «الروبوتات والتصميم 3D» في كل المنصة مع شارة «قيد التطوير · تجريبية».<br><b>الإصدار 3.6.4</b><br>• الطالب مجاني لشهر، ويحصل على تجربة المساعد الذكي 7 أيام مجاناً ثم يتطلب باقة المهندس أو المطوّر.<br>• حذف زر «الدوائر والبرمجة»، وعدّاد العناصر صار يحسب العدد الحقيقي.<br>• شارة «قيد التطوير · تجريبية» على «الإيماءات والكاميرا».<br>• أرقام وبريد التواصل الرسمية الجديدة (واتساب بزنس وSimLab2026@gmail.com).<br>• زر واتساب عائم للتواصل الرسمي.<br><b>الإصدار 3.6.3</b><br>• أسعار الباقات الشهرية: طالب 5$ · مهندس 7$ · مطوّر 10$ (الطالب مجاني لشهر أول).<br>• استوديو الروبوت والتصميم وما يتعلق بهما عليها شارة «قيد التطوير · تجريبية».<br><b>الإصدار 3.6.2</b><br>• كود التفعيل يُدخَل مرة واحدة فقط، ويبقى التطبيق مفعّلاً على جهازك طالما اشتراكك ساري (حتى بدون إنترنت).<br>• أُلغي طلب الرقم السري والبصمة.<br>• «توصيل تلقائي» و«اختبار الدائرة» صارا ضمن قائمة «أدوات» (وقائمة ⋮ على الجوال).<br>• المساعد الذكي: اسحبه لأي مكان، وزر «−» يصغّره إلى أيقونة تفتحه بلمسة.<br><b>الإصدار 3.6.1</b><br>• على الجوال: «توصيل تلقائي» و«اختبار الدائرة» صارا داخل قائمة ⋮ بدل الأزرار العائمة فوق الساحة.<br><b>الإصدار 3.6.0</b><br>• 300 تجربة جاهزة جديدة: ذكاء اصطناعي وأنظمة ذكية، تجارب الهندسة الكهربائية والميكاترونكس، ومشاريع على اللوحات الجديدة.<br>• لوحات جديدة: Nano وMega وPro Mini وLeonardo وMicro وUno R4 WiFi وESP8266 وESP32-C3/S3 وPico/Pico W وSTM32 Blue Pill وATtiny85 وESP32-CAM وPi Zero 2 W.<br>• 10 مديولات جديدة، توصيل تلقائي للأسلاك، وفحص شامل للدائرة.<br><b>الإصدار 3.5.1</b><br>• الاسم صار SimLab في كل مكان، وزر المساعد بالأزرق السماوي.<br>• تصميم جديد لمساعد SimLab الذكي ومعالجة خطأ 413 بسياق أذكى.<br>• تحسينات حماية: تحقق من مصدر الرسائل ومنع العناصر الخارجية.<br><b>الإصدار 3.5.0</b><br>• SimLab AI: مساعد واحد بلا مفتاح — أونلاين عبر خادم المنصة بنماذج قوية، ويتحوّل تلقائياً للمساعد بدون إنترنت.<br>• المساعد بدون إنترنت يُفعَّل بضغطة واحدة ويختار النموذج المناسب لجهازك تلقائياً.<br><b>الإصدار 3.4.0</b><br>• شاشة دخول جديدة مريحة للعين: خلفية دارة إلكترونية خافتة، أزرار سماوية، وشارة واحدة لحالة كل حساب.<br>• حساب الصف: كود الصف أولاً مع الإرشاد وأزرار طلب الكود، بلا تداخل نصوص.<br>• دخول فريق التطوير من أيقونة الدرع (البصمة أو الرقم السري أو كود الفريق).<br>• تنسيق كود الصف تلقائياً، وتذكّر آخر نوع حساب.<br><b>الإصدار 3.3.0</b><br>• علامة «يعمل» بجانب كل مشغّل: المروحة ونسبة دورانها، المضخة بقطرات ماء، الطنان بموجات صوت، والمحركات وعجلات الروبوت بعدد الدورات RPM.<br>• الطنان يصدر صوتاً فعلياً ويعمل مع لوحات 3.3V مثل ESP32.<br>• زرا «تطبيق الجوال» و«تحكم من الجوال» يظهران داخل ساحة الدائرة فقط.<br>• أدوات شاشة البرمجة في قائمة منسدلة عمودية لمساحة أكبر للكود.<br>• اختيار نوع الحساب في شاشة الدخول بأيقونات وألوان.<br><b>الإصدار 3.2.0</b><br>• صور حقيقية لكل مديولات الأردوينو و64 عنصراً آخر (من مكتبات Fritzing وAdafruit وSparkFun المفتوحة، رخصة CC BY-SA 3.0).<br>• ذراع السيرفو وريش المروحة يتحركان مع المحاكاة، والمروحة تتوقف فعلاً عند انقطاع تغذيتها.<br>• PCB: مقاسات دقيقة لـ 0.01 مم، مساطر، قراءة الإحداثيات وأداة قياس المسافة، والمجسم 3D على طاولة مختبر جامعي بحصيرة ESD ومسطرة حقيقية.<br>• المنصة ملك حصري للمهندس مهند عادل البريم.<br><b>الإصدار 3.1.0</b><br>• 🌾 مزرعة ذكية متكاملة (ESP32 و Raspberry Pi): طبيب النبات بالكاميرا + تسميد وري وتهوية آلية.<br>• 📲 تطبيق جوال حقيقي لأي مشروع: لوحة، تحكم، كاميرا، سجل — يُفتح من جوال آخر أو كمعاينة داخل المنصة.<br>• 300 مشروع جديد: 188 ESP32 و72 Raspberry Pi بتحكم من الجوال، و36 مختبراً هندسياً.<br><b>الإصدار 3.0.1</b><br>• قائمة المشاريع تتبع ثيم التطبيق (فاتح أو داكن) بنصوص واضحة.<br>• SimLab AI المجاني يعمل فعلياً بلا مفتاح، وينتظر دوره بعدّاد بدل التحويل للمحلي.<br>• الصفوف تعمل حتى بدون خادم: التسليم والتصحيح بملف يُرسل عبر واتساب، وتنتقل للخادم تلقائياً عند توفره.<br><b>الإصدار 3.0.0</b><br>• أدوات لوحة PCB صارت في قائمة منسدلة مرتبة، ونصوص قائمة المشاريع أوضح.<br>• مساعد ذكي مجاني موحّد «SimLab AI» يعمل بلا مفتاح افتراضياً.<br>• 119 تجربة ومشروعاً جاهزاً جديداً (70 أردوينو و49 ESP32): الدائرة والكود الكامل، تعمل في المحاكي، ولوحة PCB موجّهة لكل تجربة.<br>• 200 مشروع متكامل إضافي (حساس + إخراج: مرحّل، شاشات، سيرفو، NeoPixel، مسجّل بيانات) — المجموع 356 مشروعاً جاهزاً.<br>• نافذة «المشاريع الجاهزة» الجديدة: قائمتان منسدلتان (اللوحة والقسم) وبحث، أقسام قابلة للطي حسب الموضوع، وصورة معبّرة لكل مشروع.<br>• تحكم بالمشروع من جوال آخر عبر واي فاي حقيقي (تطبيق أندرويد): خادم مدمج على نفس الشبكة أو نقطة اتصال يبثها الجوال، صفحة المشروع من كود ESP32 أو لوحة تحكم تلقائية، و16 مشروعاً جاهزاً لـ ESP32 وESP32-CAM مع بث الكاميرا.<br>• شاشة دخول أهدأ: قائمة منسدلة واحدة لنوع الحساب (طالب، صف، مهندس، مطوّر، فريق التطوير) والحقول الاختيارية مطوية.<br><b>الإصدار 2.9.1</b><br>• قسم جديد «مديولات أردوينو»: أكثر من 30 مديولاً (MLX90614، INA219، VL53L0X، MAX30102، ADS1115، RC522، MQ-3/4/9، KY-040، A4988، HC-05، nRF24، GPS، SD، DS3231، PCA9685، DFPlayer، ESP-01، SIM800L…) بشكلها وأطرافها الحقيقية وكود جاهز ومستلزماتها، ومكتبات كثير منها تعمل داخل المحاكي.<br><b>الإصدار 2.9.0</b><br>• «عنصر جديد بالوصف» في مكتبة العناصر: اكتب اسم العنصر أو صِفه فيقترح المساعد أطرافه وشكله وحساباته وكوده، ويُضاف للمكتبة والمحاكاة، ويمكنك اقتراحه للنشر للجميع.<br><b>الإصدار 2.8.8</b><br>• المساعد الذكي يعمل متصلاً ومجاناً دون أي مفتاح، ويرجع للمساعد المحلي تلقائياً عند انقطاع الإنترنت.<br>• واجهة مساعد أهدأ: صف واحد للأوامر السريعة، واختيار النموذج داخل زر «النموذج».<br><b>الإصدار 2.8.7</b><br>• رسائل أوضح عند تعذّر الاتصال بخادم الصفوف.<br><b>الإصدار 2.8.6</b><br>• شاشة الدخول: زر واضح لطلاب ومعلمي الصفوف للدخول بكود الصف، وإصلاح زر «الرقم السري».<br><b>الإصدار 2.8.5</b><br>• شاشة الدخول: دخول فريق التطوير السريع بالرقم السري أو البصمة بدل الكود الطويل.<br><b>الإصدار 2.8.4</b><br>• حسابات فريق التطوير تُفتح برقم سري من 6 أرقام، وعلى الجوال بالبصمة.<br><b>الإصدار 2.8.3</b><br>• تنزيل نموذج «العقل المحلي» يُكتب الآن مباشرة كملفات على الجهاز — إصلاح خطأ الحفظ على ويندوز.<br><b>الإصدار 2.8.2</b><br>• طريقة حفظ بديلة لنموذج «العقل المحلي» على الأجهزة التي يفشل فيها التخزين العادي (ويندوز).<br><b>الإصدار 2.8.1</b><br>• إصلاح تنزيل نموذج «العقل المحلي» في نسخة الويندوز (خطأ Failed to write blobs).<br><b>الإصدار 2.8.0</b><br>• كل ليد يظهر بلونه الحقيقي في المكتبة والصور.<br>• الصفوف: كود واحد لطلاب الصف وكود للمعلم، تسليم المشاريع ومراجعتها والدرجات والرسائل داخل التطبيق.<br><b>الإصدار 2.7.3</b><br>• تبسيط استوديو الروبوت والدليل والأمثلة.<br><b>الإصدار 2.7.2</b><br>• تبسيط استوديو الروبوت وتحسينات في الثبات.<br>• استوديو المالك: ربط المستودع مرة واحدة ثم النشر بضغطة زر.<br><b>الإصدار 2.7.1</b><br>• الجوال: مساحة أكبر لساحة العمل — الشريط العلوي في سطرين، حالة المحاكاة شارة صغيرة، وأدوات الساحة شريط عمودي يُطوى على اليمين.<br>• الجوال: مكتبة العناصر تفتح على نصف الشاشة والدائرة ظاهرة بجانبها، وتبقى مفتوحة لإضافة أكثر من عنصر.<br><b>الإصدار 2.7.0</b><br>• المساعد الذكي: خبير عناصر يشرح أي عنصر في المكتبة مع توصيله وكوده على Arduino و ESP32 و Raspberry Pi، وفحص للدائرة، ومواضيع هندسية جديدة — بدون إنترنت.<br>• Raspberry Pi: لوحة PCB بمقاس HAT الحقيقي وترتيب الأطراف الصحيح، وفحص حدود 3.3V والتيار قبل التشغيل.<br>• حماية: الحساب وكود التفعيل والمفاتيح تُحفظ مشفّرة على الجهاز.<br><b>الإصدار 2.6.6</b><br>• تحسينات أمان وخصوصية للتطبيق على الجوال.<br><b>الإصدار 2.6.5</b><br>• إزالة قسم التحديات لتبقى المنصة أداة هندسية احترافية مركّزة.<br><b>الإصدار 2.6.4</b><br>• زر «تشغيل المحاكاة» لا تغطيه قائمة المشاريع على الشاشات العريضة.<br>• نصوص أوضح وتباين أعلى، وأزرار أسهل للمس على الجوال.<br>• شريط علوي أخف على الجوال، وإشارة تدل على وجود تبويبات إضافية.<br>• شاشة الدخول بألوان المنصة وعنوان متوازن.<br><b>الإصدار 2.6.3</b><br>• جولة تعريفية قصيرة عند أول استخدام (وتجدها في قائمة المساعدة).<br>• تنبيه قبل انتهاء الفترة المجانية أو الاشتراك بـ 7 و3 أيام ويوم، مع طلب الكود عبر واتساب بضغطة.<br>• نوافذ التأكيد (الحذف، الاستعادة، الاستيراد) تعمل الآن داخل تطبيق الجوال.<br><b>الإصدار 2.6.2</b><br>• نصوص شاشة الدخول أوضح فوق الخلفية.<br><b>الإصدار 2.6.1</b><br>• الشريط العلوي على الجوال صار سطرين مرتبين بأيقونات أوضح.<br><b>الإصدار 2.6.0</b><br>• بيئة كاملة لروبوت Edison V2.0: محاكي ثلاث ساحات ومهام، برمجة EdPy (Python)، نقل البرنامج للروبوت الحقيقي، وريموت بالأشعة تحت الحمراء من الهاتف.<br>• Raspberry Pi: محرر Python، تشغيل الكود على راسبري حقيقي عبر «وكيل SPARK»، ولوحة HAT وMCP3008 في تصميم PCB.<br>• قائمة المشاريع الجاهزة مرتبة بأيقونات وبحث وتصنيفات.<br>• إدخال القيم يدوياً لأي عنصر (4.7k، 100n، 9V…) وجهد البطاريات.<br>• المنصة تفتح بساحة فارغة، مع نغمة ترحيب يمكن إيقافها من الإعدادات.<br>• أكواد تفعيل قصيرة: SPK-XXXX-XXXX-XXXX.<br><b>الإصدار 2.5.0</b><br>• لوحة Raspberry Pi 4 تُبرمج بلغة Python (gpiozero / RPi.GPIO) مع شاشة لمس 7 بوصة ومحوّل MCP3008.<br>• 9 دوائر ومشاريع جديدة في قائمة المختبرات (إشارة مرور، مؤقت 555، ترانزستور ومحرك، ومشاريع Pi).<br>• تنزيل التحديث على أجزاء صغيرة مع إعادة المحاولة عند ضعف الإنترنت.<br><b>الإصدار 2.4.8</b><br>• تنزيل التحديث على قطع صغيرة مع إعادة المحاولة، ويظهر سبب الفشل إن حدث.<br><b>الإصدار 2.4.7</b><br>• على الجوال: سحب السلك بالإصبع يشكّله دون أن تتحرك الدائرة، ونقاط الانحناء أكبر.<br><b>الإصدار 2.4.6</b><br>• تشكيل السلك بالماوس لا يحرّك الشاشة ولا الدائرة.<br><b>الإصدار 2.4.5</b><br>• وضع الطلاب صار يعرض الاسم SimLab.<br><b>الإصدار 2.4.4</b><br>• اسم المنصة صار SimLab.<br>• المحاكاة تبدأ متوقفة عند فتح التطبيق — اضغط «تشغيل» عندما تكون جاهزاً.<br>• المراقب التسلسلي وراسم الإشارات مخفيان حتى تضغط زرهما.<br><br><b>الإصدار 2.4.3</b><br>• فحص الدائرة قبل التشغيل: تنبيه بالعناصر غير الموصولة أو الناقصة مع تعليمها بالأحمر.<br>• أداء أسرع على الجوال.<br>• تنظيف شريط التنقل على الجوال وإصلاح قائمة «أدوات الساحة».<br><br><b>الإصدار 2.4.2</b><br>• تطبيق التحديث صار مضموناً من أول ضغطة.<br><br><b>الإصدار 2.4.1</b><br>• واجهة أخف على الجوال: أدوات الساحة والخيارات السريعة صارت في قوائم منسدلة.<br><br><b>الإصدار 2.4</b><br>• زر الإشعارات 🔔: التحديثات، إعلانات الإدارة، وتنبيهات الاشتراك في مكان واحد.<br>• فحص أسرع للتحديثات عند فتح التطبيق.<br><br><b>الإصدار 2.3.1</b><br>• عناوين المجموعات في شريط التنقل (الدوائر والبرمجة، الروبوتات، التعلّم) صارت أزراراً تنقلك لمساحتها.<br><br><b>الإصدار 2.3</b><br>• متابعة الاشتراكات: تفعيل وإيقاف الأكواد يسري فوراً عند الاتصال بالإنترنت.<br>• تثبيت بداية الفترة المجانية لكل حساب.<br><br><b>الإصدار 2.2.2</b><br>• زر الإيميل يفتح Gmail مباشرة وينسخ العنوان.<br><br><b>الإصدار 2.2.1</b><br>• إصلاح زر تسجيل الخروج.<br>• إضافة البريد الإلكتروني كوسيلة تواصل رسمية بجانب واتساب.<br><br><b>الإصدار 2.2</b><br>• فحص شامل قبل الإطلاق وتحسين الثبات والأمان.<br>• حماية عند فتح ملفات المشاريع والتصاميم من مصادر خارجية.<br>• «أبلغ عن مشكلة» يرسل تفاصيلها للدعم عبر واتساب بضغطة.<br>• تنسيق الواجهة والأيقونات وشريط التنقل على كل المقاسات.<br><br><b>الإصدار 2.1</b><br>• تسجيل دخول وباقات (طالب، مهندس، مطوّر) وأكواد تفعيل.<br>• تحديث تلقائي موقّع لكل النسخ.<br>• ألوان جديدة مريحة للعين.<br>• حساسات المياه والتربة، LoRa، البصمة، ومحطة التحلية.<br>• رسم مسارات الأسلاك، التصميم الميكانيكي 3D، وتحويل الدائرة إلى PCB.`);
+            window.sparkNews = () => card('ما الجديد — الإصدار ' + SPARK_VER, `<b>الإصدار 3.8.11</b><br>• اسم المشروع يبقى داخل صندوقه في الشريط العلوي ولا يغطي الأيقونات.<br>• حفظ تلقائي على جهازك: كل مشروع جديد أو معدّل يُحفظ خلال ثوانٍ، وفتح مشروع جاهز لا يستبدل مشروعك.<br>• كود التفعيل: يُقبل مع أو بدون SPK وبأي مسافات أو شرطات، أو بلصق الرسالة كاملة، ويبقى التفعيل محفوظاً بنسخة ثانية على الجهاز.<br>• أكواد برمجية للمشاريع التي كانت بلا كود (لوحات SMD ودوائر القياس).<br>• المحلل الفيزيائي بنص أسود على خلفية بيضاء.<br>• زرا «تطبيق الجوال» و«تحكم من الجوال»: اسحبهما لأي مكان، وعلى حافة الشاشة يصغران إلى أيقونة.<br>• المشروع الجاهز لا يعمل تلقائياً: تشغيل المحاكاة بيدك.<br><b>الإصدار 3.8.10</b><br>• أداء الجوال: الاستوديو ثلاثي الأبعاد يحرّر ذاكرة القطع القديمة (لا تباطؤ مع طول الاستخدام)، مهلات للتحديث والجسر، بحث أسرع في المكتبات، وتطبيق أصغر.<br>• 🔌 أسلاك توصيل ثلاثية الأبعاد تلقائية بين القطع: تغذية (أحمر/أسود)، إشارات ملوّنة إلى المتحكم، ومحركات — تتحدّث مع كل تعديل ويمكن إخفاؤها من «👁 عرض».<br>• الشريط العلوي بتدرجات نحاسية موحّدة لكل زر، والأحمر للإغلاق فقط.<br>• ورشة الروبوت على الجوال: تمرير قائمة القطع سلس (الإضافة بالنقر، والسحب بعد ضغطة مطوّلة)، شريط علوي لا يُقصّ، أدوات العرض في زر واحد قابل للطيّ، شريط التعديل يظهر عند تحديد قطعة فقط، ومقبض لتكبير المشهد أو اللوحة.<br><b>الإصدار 3.8.9</b><br>• 🛠 ورشة الروبوت: شاشة تعديل كاملة كمختبر روبوتات ثلاثي الأبعاد — مكتبة قطع بالبحث والسحب والإفلات، أدوات تحريك ورفع وتدوير مع شبكة وتكديس تلقائي، خصائص رقمية وتثبيت على الأذرع، محرر كود مع رفع وتشغيل فوري، وفحص تركيب يلوّن القطع المعلّقة أو المتداخلة بالأحمر.<br><b>الإصدار 3.8.8</b><br>• 4 خطوط إنتاج جديدة (فرز الأقراص الدوائية، غسيل وتجفيف العبوات، خلية تجميع بتثبيت هوائي، تقطيع ووزن وتغليف) بخزانة تحكم وأكواد كاملة.<br>• 4 روبوتات جديدة: إسعاف بصندوق مبرّد، مجنزرة بحث وإنقاذ بكاميرا حرارية وLoRa، مركبة تصوير بجيمبال، ومُعيد إشارة بسارية — مع تطبيق التحكم والتقرير.<br>• التقرير يضم خريطة تغطية الإشارة، علامات الحياة، تسرّب الغاز واللقطات.<br>• كل قطعة في المشاريع الميكانيكية متصلة فعلياً بقاعدة أو دعامة أو ذراع، ولا تداخل بين القطع.<br>• تثبيت حركي: الملقط وكأس الشفط ولوح المكبس والشوكة والباب وذراع الحفّار تتحرك مع طرف الأسطوانة أو عربة اللولب كقطعة واحدة، مع خيار «تثبيت على» لأي قطعة.<br>• لا قطع معلّقة: أعمدة وإطارات تثبيت لكل قطعة مرتفعة في كل المشاريع، وفحص آلي يثبت صفر تداخل وصفر قطع طائرة.<br>• عصا قيادة أرشق: منطقة ميتة ومنحنى سلس، دوران موحّد لكل الهياكل، والكاميرا تعود خلف الروبوت أثناء القيادة.<br><b>الإصدار 3.8.7</b><br>• استوديو الروبوتات: واجهة جديدة، قوائم منظمة بخمسة أقسام، أزرار سريعة (تشغيل، رجوع، حفظ، ملء الشاشة، تدوير أفقي) ومساحة محاكاة أكبر.<br>• لوحة المحاكاة: سرعة 0.5×/1×/2× وإيقاف وخطوة، أوضاع كاميرا، أرضية زلقة/خشنة، صناديق اختبار، وتشغيل يدوي لكل مشغّل مع قراءات حية.<br>• نيوماتيك وهيدروليك وعلب تروس وآليات متحركة بحساباتها، ووضع تجهيز الطباعة 3D مع تصدير STL.<br>• 🚒 روبوت إطفاء ذكي: تطبيق هاتف بأيقونة عائمة قابلة للسحب، بث الكاميرا والتحكم لجوال آخر عبر جسر SimLab، إشارة RSSI، وتقرير مهمة بالمسار والمياه.<br>• 🏭 خطوط إنتاج: مخبز، بسكويت، تعبئة عبوات، فرز وتخزين — و35 مشروعاً هندسياً جاهزاً بأكوادها.<br>• 🏭 خزانة تحكم صناعية لخطوط الإنتاج: قواطع MCB وحماية حرارية، طوارئ E-Stop مع Reset، مفتاح AUTO/OFF/MANUAL، عدّاد kW/A/kWh، ومجاري كابلات.<br>• لمس كامل: تدوير بإصبع، تكبير وتحريك بإصبعين، وأزرار + − ⌖؛ العصا تقود دائماً، وتدوير الشاشة الحقيقي في التطبيق.<br>• ⚡ طبلون تحكم وحماية تفاعلي (HMI، قواطع لكل دائرة، مرحّل حراري TEST/RESET، طوارئ، مفتاح دوّار)، وأزرار سفلية ذكية (إضاءة، بوق بصوت، ملقط، كاميرا) وقائمة محركات بأيقونات.<br>• تدقيق ترتيب وأحمال كل الروبوتات الجاهزة: صفر تداخل، مركز ثقل متوازن، وعزم محركات كافٍ.<br><b>الإصدار 3.8.6</b><br>• PCB: لوحات Pico وSTM32 وNodeMCU وD1 mini وC3 وS3 صار لها قدم بأرجلها الحقيقية بدل قدم ESP32.<br>• توجيه PCB أكثر ثباتاً (ميزانية زمن أكبر) — مثال IoT الاحترافي يوجَّه كاملاً.<br><b>الإصدار 3.8.5</b><br>• 8 مشاريع صحية لغزة بدون إنترنت: حاضنة/مدفئة حديثي الولادة، حقيبة العلامات الحيوية والفرز، مراقب سلسلة التبريد، مراقب مكثّف الأكسجين، قطّارة وريدية ذكية، تعقيم UV-C، محطة طاقة طبية، نظام نداء المرضى (مستقبِل + وحدة سرير).<br><b>الإصدار 3.8.4</b><br>• 3 مشاريع احترافية جديدة: محطة مراقبة طاقة ومناخ عبر MQTT، تحكم لاسلكي LoRa بمضخة بئر (عقدتان مع تأكيد وإعادة إرسال)، ووحدة تحكم صناعية لمحرك 12–24V بحماية كاملة.<br>• استوديو الروبوتات: شريط قوائم منسدلة (ملف، الروبوتات، البيئة، عرض، أدوات) وقائمة واحدة على الجوال، وأقسام جانبية قابلة للطي، وهوية نحاسية.<br>• 12 روبوتاً جاهزاً جديداً، 8 قطع ميكانيكية (بكرة، رولمان، جريدة مسننة، بروفايل 2020، عجلة كروية، نابض، وصلة محور، حامل محرك)، و5 بيئات (بيت بلاستيكي، أنقاض، مستشفى، مدينة، متاهة كبيرة).<br>• إصلاح معادلة حساس الحرارة في مشروع الصيدلية.<br><b>الإصدار 3.8.3</b><br>• عنصر جديد: موديول باور بانك جاهز بشحن سريع 22.5W وشاشة رقمية لنسبة الشحن ومخرجي USB-A ومنفذ USB-C للدخل والخرج.<br>• مشروع جديد: لوحة باور بانك حاملة للموديول مع خليتي 18650 على التوازي وفيوز وحماية DW01A بموسفتين وزر تشغيل.<br><b>الإصدار 3.8.2</b><br>• كل لوحات PCB تحمل على وجهها السفلي عبارة «تصميم بواسطة م. مهند البريم» (في ملفات التصنيع وفي العرض).<br>• زر «عرض من الأسفل» في المخطط ثنائي الأبعاد، وإصلاح منظر الوجه السفلي في المجسّم 3D.<br>• منفذ الشاشة على اللوحة صار واضحاً باسم LCD مع سلك ملوّن للشاشة في المجسّم.<br>• جسر SimLab: محاولة الاتصال عبر localhost أيضاً، ورابط مباشر لفتح المنصة من المتصفح إذا تعذّر الاتصال من تطبيق الويندوز.<br>• عنصر جديد: شريحة باور بانك بشحن سريع IP5328P (QC/PD) في مكتبة SMD.<br>• تحسين توجيه الشرائح الدقيقة (QFN) في تصميم PCB.<br><b>الإصدار 3.8.1</b><br>• تصميم PCB: منافذ الشحن والمداخل والمخارج (USB-C وMicro-USB وUSB-A وجاك DC وموصلات JST ومرابط الأسلاك وأسلاك البطارية) توضع تلقائياً على حافة اللوحة وفتحتها للخارج.<br>• إصلاح عرض الأرقام ذات اللاحقة في محرر الكود (مثل 600000UL و 1.5f) التي كانت تختفي من العرض.<br><b>الإصدار 3.8.0</b><br>• مجسّمات 3D واقعية لعناصر SMD والمنافذ بمقاسات الداتاشيت ومكتبة KiCad: USB-C وMicro-USB وUSB-A وجاك DC وموصلات JST وحامل CR2032 والمرابط والأزرار، والشرائح بأرجلها وكتابتها، وموديول ESP32 بهوائيه.<br>• تصحيح الكتابة المقلوبة على الموديولات في عرض 3D، وتصحيح منافذ شريحة IP5306.<br>• 11 دائرة SMD أساسية جاهزة (موسفت، حماية قطبية، رافع وخافض جهد، عازل ضوئي، مضخّم، مقارن…).<br>• مشاريع غزة SMD جديدة: ري بالتنقيط بالطاقة الشمسية، تسميد آلي EC + pH، ومحطة تنقية مياه شرب مع تعقيم UV.<br>• لوحات BMS: حماية وموازنة 2S، موازن 4S، وBMS ذكي 4S بالمتحكم ESP32-C3.<br>• صيدلية ذكية: منبّه مواعيد الأدوية ونوعها مع زر تأكيد وتنبيه فوات الجرعة ومراقبة حرارة الحفظ.<br>• عناصر جديدة: منظم خافض MP1584EN، حماية HY2120، موازن HY2213، مشغّل ULN2003A، وخلية ليثيوم تُوصل على التوالي.<br>• إصلاح: مخرج 3.3V في لوحات ESP32-C3 وS3 وPico صار يغذّي الحساسات في المحاكاة.<br><b>الإصدار 3.7.0</b><br>• مكتبة SMD جديدة (47 عنصراً): مقاومات ومكثفات وليدات 0402–1206، كريستال، NTC، WS2812B، ترانزستورات SOT-23، دوائر SOIC/TSSOP/QFN، ATmega328P-AU، CH340C، موديول ESP32-WROOM-32E.<br>• الموصلات والمنافذ: USB-C، Micro-USB، USB-A، مقبس DC، JST-PH/SH، حامل CR2032، ترمينال، زر لمس SMD.<br>• الشحن وبنوك الطاقة: TP4056، IP5306، MT3608، DW01A + FS8205A، AMS1117، ME6211، HT7333، SS34.<br>• الأجهزة الطبية والقابلة للارتداء: AD8232 لتخطيط القلب، وبصمة شريحة MPU6050 (QFN-24).<br>• محرك PCB يدعم عناصر SMD على الوجه العلوي بمسارات دقيقة (0.2 مم) للوحات أصغر.<br>• حزمة تجميع كاملة لباقة المطوّر: طبقة Paste + ملف Pick&Place + قائمة مواد JLCPCB مع أرقام LCSC.<br>• ⛺ مشاريع غزة للخيام (7): منظم شحن شمسي مع حماية البطارية، توليد كهرباء من الرياح مع حماية العواصف، شاحن هواتف بالدراجة أو الذراع، إنذار الحريق وأول أكسيد الكربون، إنارة موفّرة بحساس حركة، توزيع الأحمال حسب البطارية، تعبئة خزان المياه بمضخة شمسية.<br>• عناصر جديدة: توربين رياح، مولّد دراجة/يدوي، شوتكي قدرة 5A.<br>• 8 لوحات جاهزة: باور بانك 5V، شاحن ليثيوم مع حماية، منظم 3.3V، وميض 555، أردوينو مصغّر، ESP32 مصغّرة، جهاز لمراقبة القلب والحركة، ميزان حرارة طبي.<br><b>الإصدار 3.6.10</b><br>• زر المساعد الذكي يحتفظ بلونه وكتابته عند مرور الماوس (إضاءة خفيفة فقط).<br>• القائمة ☰ متكيفة مع شاشة ويندوز بدون تحريك يمين ويسار.<br><b>الإصدار 3.6.9</b><br>• زر «تشغيل المحاكاة» وشريط الحالة في سطر واحد أعلى ساحة العمل، و«لون السلك» صار داخل «أدوات الساحة».<br>• شعار واسم المنصة أكبر، وصندوق «اختر مشروعاً جاهزاً» يظهر كاملاً.<br>• مراجعة توصيلات المشاريع الجاهزة: إكمال أسلاك التغذية والأرضي في المختبرات الأربعة، تغذية ليزر KY-008 من 5V بدل منفذ المتحكم، وتغذية شاشة LCD من 3.3V على Raspberry Pi.<br>• حماية المشاريع المحفوظة بنسخة احتياطية ثانية على الجهاز، وتصدير/استيراد المشروع كملف بدل النسخ واللصق.<br><b>الإصدار 3.6.8</b><br>• الإشعارات أقصى اليسار، ونوع الحساب داخل القائمة ☰، والصيانة داخل الإعدادات.<br>• شريط الحالة صار داخل ساحة العمل فقط، وأدوات الساحة خلف زر واحد يفتح شريطاً أفقياً.<br>• شارة «قيد التطوير · مرحلة تجريبية» حمراء بوميض خافت.<br>• القوائم العلوية بالاسم والأيقونة معاً ومقاسات متكيفة مع كل الشاشات.<br>• أيقونة المنصة صارت نفس أيقونة تطبيق الجوال.<br>• إصلاح مثال حساس المسافة على Raspberry Pi.<br><b>الإصدار 3.6.6</b><br>• شاشة تسجيل الدخول بثيم فاتح يتبع ثيم التطبيق (فاتح أو داكن).<br><b>الإصدار 3.6.5</b><br>• شاشة افتتاحية (Splash) وجولة تعريفية (Onboarding) بعد تسجيل الدخول.<br>• زر «تواصل مع الدعم التقني» في شاشة تسجيل الدخول، وإزالة زر واتساب العائم.<br>• اسم واحد موحّد «الروبوتات والتصميم 3D» في كل المنصة مع شارة «قيد التطوير · تجريبية».<br><b>الإصدار 3.6.4</b><br>• الطالب مجاني لشهر، ويحصل على تجربة المساعد الذكي 7 أيام مجاناً ثم يتطلب باقة المهندس أو المطوّر.<br>• حذف زر «الدوائر والبرمجة»، وعدّاد العناصر صار يحسب العدد الحقيقي.<br>• شارة «قيد التطوير · تجريبية» على «الإيماءات والكاميرا».<br>• أرقام وبريد التواصل الرسمية الجديدة (واتساب بزنس وSimLab2026@gmail.com).<br>• زر واتساب عائم للتواصل الرسمي.<br><b>الإصدار 3.6.3</b><br>• أسعار الباقات الشهرية: طالب 5$ · مهندس 7$ · مطوّر 10$ (الطالب مجاني لشهر أول).<br>• استوديو الروبوت والتصميم وما يتعلق بهما عليها شارة «قيد التطوير · تجريبية».<br><b>الإصدار 3.6.2</b><br>• كود التفعيل يُدخَل مرة واحدة فقط، ويبقى التطبيق مفعّلاً على جهازك طالما اشتراكك ساري (حتى بدون إنترنت).<br>• أُلغي طلب الرقم السري والبصمة.<br>• «توصيل تلقائي» و«اختبار الدائرة» صارا ضمن قائمة «أدوات» (وقائمة ⋮ على الجوال).<br>• المساعد الذكي: اسحبه لأي مكان، وزر «−» يصغّره إلى أيقونة تفتحه بلمسة.<br><b>الإصدار 3.6.1</b><br>• على الجوال: «توصيل تلقائي» و«اختبار الدائرة» صارا داخل قائمة ⋮ بدل الأزرار العائمة فوق الساحة.<br><b>الإصدار 3.6.0</b><br>• 300 تجربة جاهزة جديدة: ذكاء اصطناعي وأنظمة ذكية، تجارب الهندسة الكهربائية والميكاترونكس، ومشاريع على اللوحات الجديدة.<br>• لوحات جديدة: Nano وMega وPro Mini وLeonardo وMicro وUno R4 WiFi وESP8266 وESP32-C3/S3 وPico/Pico W وSTM32 Blue Pill وATtiny85 وESP32-CAM وPi Zero 2 W.<br>• 10 مديولات جديدة، توصيل تلقائي للأسلاك، وفحص شامل للدائرة.<br><b>الإصدار 3.5.1</b><br>• الاسم صار SimLab في كل مكان، وزر المساعد بالأزرق السماوي.<br>• تصميم جديد لمساعد SimLab الذكي ومعالجة خطأ 413 بسياق أذكى.<br>• تحسينات حماية: تحقق من مصدر الرسائل ومنع العناصر الخارجية.<br><b>الإصدار 3.5.0</b><br>• SimLab AI: مساعد واحد بلا مفتاح — أونلاين عبر خادم المنصة بنماذج قوية، ويتحوّل تلقائياً للمساعد بدون إنترنت.<br>• المساعد بدون إنترنت يُفعَّل بضغطة واحدة ويختار النموذج المناسب لجهازك تلقائياً.<br><b>الإصدار 3.4.0</b><br>• شاشة دخول جديدة مريحة للعين: خلفية دارة إلكترونية خافتة، أزرار سماوية، وشارة واحدة لحالة كل حساب.<br>• حساب الصف: كود الصف أولاً مع الإرشاد وأزرار طلب الكود، بلا تداخل نصوص.<br>• دخول فريق التطوير من أيقونة الدرع (البصمة أو الرقم السري أو كود الفريق).<br>• تنسيق كود الصف تلقائياً، وتذكّر آخر نوع حساب.<br><b>الإصدار 3.3.0</b><br>• علامة «يعمل» بجانب كل مشغّل: المروحة ونسبة دورانها، المضخة بقطرات ماء، الطنان بموجات صوت، والمحركات وعجلات الروبوت بعدد الدورات RPM.<br>• الطنان يصدر صوتاً فعلياً ويعمل مع لوحات 3.3V مثل ESP32.<br>• زرا «تطبيق الجوال» و«تحكم من الجوال» يظهران داخل ساحة الدائرة فقط.<br>• أدوات شاشة البرمجة في قائمة منسدلة عمودية لمساحة أكبر للكود.<br>• اختيار نوع الحساب في شاشة الدخول بأيقونات وألوان.<br><b>الإصدار 3.2.0</b><br>• صور حقيقية لكل مديولات الأردوينو و64 عنصراً آخر (من مكتبات Fritzing وAdafruit وSparkFun المفتوحة، رخصة CC BY-SA 3.0).<br>• ذراع السيرفو وريش المروحة يتحركان مع المحاكاة، والمروحة تتوقف فعلاً عند انقطاع تغذيتها.<br>• PCB: مقاسات دقيقة لـ 0.01 مم، مساطر، قراءة الإحداثيات وأداة قياس المسافة، والمجسم 3D على طاولة مختبر جامعي بحصيرة ESD ومسطرة حقيقية.<br>• المنصة ملك حصري للمهندس مهند عادل البريم.<br><b>الإصدار 3.1.0</b><br>• 🌾 مزرعة ذكية متكاملة (ESP32 و Raspberry Pi): طبيب النبات بالكاميرا + تسميد وري وتهوية آلية.<br>• 📲 تطبيق جوال حقيقي لأي مشروع: لوحة، تحكم، كاميرا، سجل — يُفتح من جوال آخر أو كمعاينة داخل المنصة.<br>• 300 مشروع جديد: 188 ESP32 و72 Raspberry Pi بتحكم من الجوال، و36 مختبراً هندسياً.<br><b>الإصدار 3.0.1</b><br>• قائمة المشاريع تتبع ثيم التطبيق (فاتح أو داكن) بنصوص واضحة.<br>• SimLab AI المجاني يعمل فعلياً بلا مفتاح، وينتظر دوره بعدّاد بدل التحويل للمحلي.<br>• الصفوف تعمل حتى بدون خادم: التسليم والتصحيح بملف يُرسل عبر واتساب، وتنتقل للخادم تلقائياً عند توفره.<br><b>الإصدار 3.0.0</b><br>• أدوات لوحة PCB صارت في قائمة منسدلة مرتبة، ونصوص قائمة المشاريع أوضح.<br>• مساعد ذكي مجاني موحّد «SimLab AI» يعمل بلا مفتاح افتراضياً.<br>• 119 تجربة ومشروعاً جاهزاً جديداً (70 أردوينو و49 ESP32): الدائرة والكود الكامل، تعمل في المحاكي، ولوحة PCB موجّهة لكل تجربة.<br>• 200 مشروع متكامل إضافي (حساس + إخراج: مرحّل، شاشات، سيرفو، NeoPixel، مسجّل بيانات) — المجموع 356 مشروعاً جاهزاً.<br>• نافذة «المشاريع الجاهزة» الجديدة: قائمتان منسدلتان (اللوحة والقسم) وبحث، أقسام قابلة للطي حسب الموضوع، وصورة معبّرة لكل مشروع.<br>• تحكم بالمشروع من جوال آخر عبر واي فاي حقيقي (تطبيق أندرويد): خادم مدمج على نفس الشبكة أو نقطة اتصال يبثها الجوال، صفحة المشروع من كود ESP32 أو لوحة تحكم تلقائية، و16 مشروعاً جاهزاً لـ ESP32 وESP32-CAM مع بث الكاميرا.<br>• شاشة دخول أهدأ: قائمة منسدلة واحدة لنوع الحساب (طالب، صف، مهندس، مطوّر، فريق التطوير) والحقول الاختيارية مطوية.<br><b>الإصدار 2.9.1</b><br>• قسم جديد «مديولات أردوينو»: أكثر من 30 مديولاً (MLX90614، INA219، VL53L0X، MAX30102، ADS1115، RC522، MQ-3/4/9، KY-040، A4988، HC-05، nRF24، GPS، SD، DS3231، PCA9685، DFPlayer، ESP-01، SIM800L…) بشكلها وأطرافها الحقيقية وكود جاهز ومستلزماتها، ومكتبات كثير منها تعمل داخل المحاكي.<br><b>الإصدار 2.9.0</b><br>• «عنصر جديد بالوصف» في مكتبة العناصر: اكتب اسم العنصر أو صِفه فيقترح المساعد أطرافه وشكله وحساباته وكوده، ويُضاف للمكتبة والمحاكاة، ويمكنك اقتراحه للنشر للجميع.<br><b>الإصدار 2.8.8</b><br>• المساعد الذكي يعمل متصلاً ومجاناً دون أي مفتاح، ويرجع للمساعد المحلي تلقائياً عند انقطاع الإنترنت.<br>• واجهة مساعد أهدأ: صف واحد للأوامر السريعة، واختيار النموذج داخل زر «النموذج».<br><b>الإصدار 2.8.7</b><br>• رسائل أوضح عند تعذّر الاتصال بخادم الصفوف.<br><b>الإصدار 2.8.6</b><br>• شاشة الدخول: زر واضح لطلاب ومعلمي الصفوف للدخول بكود الصف، وإصلاح زر «الرقم السري».<br><b>الإصدار 2.8.5</b><br>• شاشة الدخول: دخول فريق التطوير السريع بالرقم السري أو البصمة بدل الكود الطويل.<br><b>الإصدار 2.8.4</b><br>• حسابات فريق التطوير تُفتح برقم سري من 6 أرقام، وعلى الجوال بالبصمة.<br><b>الإصدار 2.8.3</b><br>• تنزيل نموذج «العقل المحلي» يُكتب الآن مباشرة كملفات على الجهاز — إصلاح خطأ الحفظ على ويندوز.<br><b>الإصدار 2.8.2</b><br>• طريقة حفظ بديلة لنموذج «العقل المحلي» على الأجهزة التي يفشل فيها التخزين العادي (ويندوز).<br><b>الإصدار 2.8.1</b><br>• إصلاح تنزيل نموذج «العقل المحلي» في نسخة الويندوز (خطأ Failed to write blobs).<br><b>الإصدار 2.8.0</b><br>• كل ليد يظهر بلونه الحقيقي في المكتبة والصور.<br>• الصفوف: كود واحد لطلاب الصف وكود للمعلم، تسليم المشاريع ومراجعتها والدرجات والرسائل داخل التطبيق.<br><b>الإصدار 2.7.3</b><br>• تبسيط استوديو الروبوت والدليل والأمثلة.<br><b>الإصدار 2.7.2</b><br>• تبسيط استوديو الروبوت وتحسينات في الثبات.<br>• استوديو المالك: ربط المستودع مرة واحدة ثم النشر بضغطة زر.<br><b>الإصدار 2.7.1</b><br>• الجوال: مساحة أكبر لساحة العمل — الشريط العلوي في سطرين، حالة المحاكاة شارة صغيرة، وأدوات الساحة شريط عمودي يُطوى على اليمين.<br>• الجوال: مكتبة العناصر تفتح على نصف الشاشة والدائرة ظاهرة بجانبها، وتبقى مفتوحة لإضافة أكثر من عنصر.<br><b>الإصدار 2.7.0</b><br>• المساعد الذكي: خبير عناصر يشرح أي عنصر في المكتبة مع توصيله وكوده على Arduino و ESP32 و Raspberry Pi، وفحص للدائرة، ومواضيع هندسية جديدة — بدون إنترنت.<br>• Raspberry Pi: لوحة PCB بمقاس HAT الحقيقي وترتيب الأطراف الصحيح، وفحص حدود 3.3V والتيار قبل التشغيل.<br>• حماية: الحساب وكود التفعيل والمفاتيح تُحفظ مشفّرة على الجهاز.<br><b>الإصدار 2.6.6</b><br>• تحسينات أمان وخصوصية للتطبيق على الجوال.<br><b>الإصدار 2.6.5</b><br>• إزالة قسم التحديات لتبقى المنصة أداة هندسية احترافية مركّزة.<br><b>الإصدار 2.6.4</b><br>• زر «تشغيل المحاكاة» لا تغطيه قائمة المشاريع على الشاشات العريضة.<br>• نصوص أوضح وتباين أعلى، وأزرار أسهل للمس على الجوال.<br>• شريط علوي أخف على الجوال، وإشارة تدل على وجود تبويبات إضافية.<br>• شاشة الدخول بألوان المنصة وعنوان متوازن.<br><b>الإصدار 2.6.3</b><br>• جولة تعريفية قصيرة عند أول استخدام (وتجدها في قائمة المساعدة).<br>• تنبيه قبل انتهاء الفترة المجانية أو الاشتراك بـ 7 و3 أيام ويوم، مع طلب الكود عبر واتساب بضغطة.<br>• نوافذ التأكيد (الحذف، الاستعادة، الاستيراد) تعمل الآن داخل تطبيق الجوال.<br><b>الإصدار 2.6.2</b><br>• نصوص شاشة الدخول أوضح فوق الخلفية.<br><b>الإصدار 2.6.1</b><br>• الشريط العلوي على الجوال صار سطرين مرتبين بأيقونات أوضح.<br><b>الإصدار 2.6.0</b><br>• بيئة كاملة لروبوت Edison V2.0: محاكي ثلاث ساحات ومهام، برمجة EdPy (Python)، نقل البرنامج للروبوت الحقيقي، وريموت بالأشعة تحت الحمراء من الهاتف.<br>• Raspberry Pi: محرر Python، تشغيل الكود على راسبري حقيقي عبر «وكيل SPARK»، ولوحة HAT وMCP3008 في تصميم PCB.<br>• قائمة المشاريع الجاهزة مرتبة بأيقونات وبحث وتصنيفات.<br>• إدخال القيم يدوياً لأي عنصر (4.7k، 100n، 9V…) وجهد البطاريات.<br>• المنصة تفتح بساحة فارغة، مع نغمة ترحيب يمكن إيقافها من الإعدادات.<br>• أكواد تفعيل قصيرة: SPK-XXXX-XXXX-XXXX.<br><b>الإصدار 2.5.0</b><br>• لوحة Raspberry Pi 4 تُبرمج بلغة Python (gpiozero / RPi.GPIO) مع شاشة لمس 7 بوصة ومحوّل MCP3008.<br>• 9 دوائر ومشاريع جديدة في قائمة المختبرات (إشارة مرور، مؤقت 555، ترانزستور ومحرك، ومشاريع Pi).<br>• تنزيل التحديث على أجزاء صغيرة مع إعادة المحاولة عند ضعف الإنترنت.<br><b>الإصدار 2.4.8</b><br>• تنزيل التحديث على قطع صغيرة مع إعادة المحاولة، ويظهر سبب الفشل إن حدث.<br><b>الإصدار 2.4.7</b><br>• على الجوال: سحب السلك بالإصبع يشكّله دون أن تتحرك الدائرة، ونقاط الانحناء أكبر.<br><b>الإصدار 2.4.6</b><br>• تشكيل السلك بالماوس لا يحرّك الشاشة ولا الدائرة.<br><b>الإصدار 2.4.5</b><br>• وضع الطلاب صار يعرض الاسم SimLab.<br><b>الإصدار 2.4.4</b><br>• اسم المنصة صار SimLab.<br>• المحاكاة تبدأ متوقفة عند فتح التطبيق — اضغط «تشغيل» عندما تكون جاهزاً.<br>• المراقب التسلسلي وراسم الإشارات مخفيان حتى تضغط زرهما.<br><br><b>الإصدار 2.4.3</b><br>• فحص الدائرة قبل التشغيل: تنبيه بالعناصر غير الموصولة أو الناقصة مع تعليمها بالأحمر.<br>• أداء أسرع على الجوال.<br>• تنظيف شريط التنقل على الجوال وإصلاح قائمة «أدوات الساحة».<br><br><b>الإصدار 2.4.2</b><br>• تطبيق التحديث صار مضموناً من أول ضغطة.<br><br><b>الإصدار 2.4.1</b><br>• واجهة أخف على الجوال: أدوات الساحة والخيارات السريعة صارت في قوائم منسدلة.<br><br><b>الإصدار 2.4</b><br>• زر الإشعارات 🔔: التحديثات، إعلانات الإدارة، وتنبيهات الاشتراك في مكان واحد.<br>• فحص أسرع للتحديثات عند فتح التطبيق.<br><br><b>الإصدار 2.3.1</b><br>• عناوين المجموعات في شريط التنقل (الدوائر والبرمجة، الروبوتات، التعلّم) صارت أزراراً تنقلك لمساحتها.<br><br><b>الإصدار 2.3</b><br>• متابعة الاشتراكات: تفعيل وإيقاف الأكواد يسري فوراً عند الاتصال بالإنترنت.<br>• تثبيت بداية الفترة المجانية لكل حساب.<br><br><b>الإصدار 2.2.2</b><br>• زر الإيميل يفتح Gmail مباشرة وينسخ العنوان.<br><br><b>الإصدار 2.2.1</b><br>• إصلاح زر تسجيل الخروج.<br>• إضافة البريد الإلكتروني كوسيلة تواصل رسمية بجانب واتساب.<br><br><b>الإصدار 2.2</b><br>• فحص شامل قبل الإطلاق وتحسين الثبات والأمان.<br>• حماية عند فتح ملفات المشاريع والتصاميم من مصادر خارجية.<br>• «أبلغ عن مشكلة» يرسل تفاصيلها للدعم عبر واتساب بضغطة.<br>• تنسيق الواجهة والأيقونات وشريط التنقل على كل المقاسات.<br><br><b>الإصدار 2.1</b><br>• تسجيل دخول وباقات (طالب، مهندس، مطوّر) وأكواد تفعيل.<br>• تحديث تلقائي موقّع لكل النسخ.<br>• ألوان جديدة مريحة للعين.<br>• حساسات المياه والتربة، LoRa، البصمة، ومحطة التحلية.<br>• رسم مسارات الأسلاك، التصميم الميكانيكي 3D، وتحويل الدائرة إلى PCB.`);
 
             // ---------- layout polish for mid-size screens ----------
             const st = document.createElement('style'); st.textContent = `
@@ -20977,7 +20986,7 @@ void loop() {
         const ok = vis && !covered;
         let y = 12; document.documentElement.dataset.nophone = ok ? '0' : '1';
         ['netBtn', 'appBtn'].forEach(id => {
-            const b = $(id); if (!b) return;
+            const b = $(id); if (!b) return; if (window.sparkFab && sparkFab(b)) return;
             if (ok && getComputedStyle(b).display !== 'none') {
                 const h = b.offsetHeight || 36;
                 b.style.setProperty('position', 'fixed', 'important'); b.style.setProperty('inset-inline-start', 'auto', 'important'); b.style.setProperty('inset-inline-end', 'auto', 'important'); b.style.setProperty('right', 'auto', 'important'); b.style.setProperty('left', Math.round(r.left + 12) + 'px', 'important');
@@ -24614,7 +24623,7 @@ header.sp-head .sx-mbtn::before{font-size:12px!important;opacity:.8!important}
 header.sp-head .sp-brand>div:first-child{width:42px!important;height:42px!important;font-size:21px!important;border-radius:11px!important}
 header.sp-head .sp-brand h1{font-size:21px!important;line-height:1.15!important}
 header.sp-head .sp-brand .sp-tag{font-size:12px!important}
-header.sp-head>.sp-preset{width:auto!important;flex:none!important;max-width:none!important}header.sp-head #pjPick{max-width:260px!important;min-width:200px!important;width:auto!important}header.sp-head #pjPick .tx{overflow:visible!important;text-overflow:clip!important}
+header.sp-head>.sp-preset{width:auto!important;flex:none!important;max-width:none!important}header.sp-head #pjPick{max-width:260px!important;min-width:200px!important;width:auto!important}header.sp-head #pjPick{overflow:hidden!important}header.sp-head #pjPick .tx{flex:1 1 0!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
 #paneCanvas .cvx-wrap>.sp-cvbar:not(.h89open){display:flex!important;flex-direction:row!important;align-items:center;gap:8px}
 #paneCanvas .cvx-wrap>.sp-cvbar:not(.h89open)>#btnRunSim{display:inline-flex!important}
 #paneCanvas .sp-cvbar>#btnRunSim{order:-2;height:32px!important;min-height:0!important;padding:0 14px!important;font-size:13.5px!important;border-radius:9px!important;gap:7px;flex:none;width:auto!important}
@@ -31179,6 +31188,386 @@ html.light #rsModal .rsx-bar #rsTabD:not(.cu-on),html.light #rsModal .rsx-bar #r
     const _fl = window.filterLibraryComponents; let t = 0, last = null;
     window.filterLibraryComponents = function (v) { last = v; clearTimeout(t); if (!v) return _fl.call(window, v); t = setTimeout(() => _fl.call(window, last), 120); };
   }
+})();
+
+// h121 — Windows polish: projects never auto-run, every new/edited project saves itself on the device,
+// movable phone buttons, high-contrast circuit analyser, real code for the SMD boards
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const LS = { g: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, s: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } } };
+  const css = document.createElement('style');
+  css.textContent = `
+.dg-box{background:#fff!important;border-top:2px solid #c8741f!important}
+.dg-box>div:first-child{gap:8px}
+.dg-box>div:first-child>span:first-child,.dg-box>div:first-child>span:first-child i{color:#111!important;font-size:12.5px!important}
+.dg-box #diagStatusBadge{background:#fff!important;color:#111!important;border:1.5px solid #15803d!important;font-size:12px!important;font-weight:800!important;white-space:nowrap;flex:none;animation:none!important}
+.dg-box #diagStatusBadge::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#15803d;margin-inline-end:6px}
+.dg-box #diagStatusBadge.text-red-300{border-color:#b91c1c!important}.dg-box #diagStatusBadge.text-red-300::before{background:#b91c1c}
+.dg-box #diagStatusBadge.text-amber-300{border-color:#b45309!important}.dg-box #diagStatusBadge.text-amber-300::before{background:#b45309}
+.dg-box #diagMessagesList,.dg-box #diagMessagesList div{color:#111!important;font-size:12px!important}
+.dg-box #diagMessagesList .fa-circle-check{color:#15803d!important}
+.dg-box #diagMessagesList .rounded-lg{background:#fff!important;border:1px solid #b45309!important;border-inline-start-width:4px!important}
+.dg-box #diagMessagesList .rounded-lg.text-red-200{border-color:#b91c1c!important}
+#netBtn,#appBtn{touch-action:none;user-select:none;cursor:grab}
+#netBtn.fab-drag,#appBtn.fab-drag{cursor:grabbing;opacity:.85;transition:none!important}
+#netBtn.fab-ic,#appBtn.fab-ic{font-size:0!important;gap:0!important;width:42px;height:42px;padding:0!important;justify-content:center;border-radius:50%!important}
+#netBtn.fab-ic i,#appBtn.fab-ic i{font-size:16px!important;margin:0!important}
+#projBadge{display:none!important}
+@keyframes runHint{50%{box-shadow:0 0 0 6px rgba(200,116,31,.35)}}#btnRunSim.run-hint{animation:runHint 1s ease-in-out 4}`;
+  document.head.appendChild(css);
+  const dg = $('diagStatusBadge'); if (dg) dg.parentElement.parentElement.classList.add('dg-box');
+
+  // ---------- phone buttons: drag anywhere, drop on a screen edge to shrink to an icon ----------
+  const FK = id => 'spark_fab_' + id, moved = {};
+  const pos = id => { if (!(id in moved)) { try { moved[id] = JSON.parse(LS.g(FK(id)) || 'null'); } catch (e) { moved[id] = null; } } return moved[id]; };
+  function put(b, p) {
+    b.classList.toggle('fab-ic', !!p.ic); const w = b.offsetWidth || 42, h = b.offsetHeight || 42;
+    const S = (k, v) => b.style.setProperty(k, v, 'important');
+    S('position', 'fixed'); S('inset-inline-start', 'auto'); S('inset-inline-end', 'auto'); S('right', 'auto'); S('bottom', 'auto');
+    S('left', Math.round(Math.max(4, Math.min(innerWidth - w - 4, p.x * innerWidth))) + 'px'); S('top', Math.round(Math.max(4, Math.min(innerHeight - h - 4, p.y * innerHeight))) + 'px');
+  }
+  window.sparkFab = b => {
+    if (!b._fab) { b._fab = 1; b.title = 'اضغط للفتح — اسحب للتحريك، وأفلته على حافة الشاشة ليصغر إلى أيقونة'; arm(b); }
+    if (b.classList.contains('fab-drag')) return true; const p = pos(b.id); if (!p) return false; put(b, p); return true;
+  };
+  function arm(b) {
+    let s = null, skip = false;
+    b.addEventListener('pointerdown', e => { if (e.button) return; const r = b.getBoundingClientRect(); s = { x: e.clientX, y: e.clientY, l: r.left, t: r.top, on: false }; skip = false; });
+    addEventListener('pointermove', e => {
+      if (!s) return; const dx = e.clientX - s.x, dy = e.clientY - s.y; if (!s.on && Math.hypot(dx, dy) < 6) return;
+      if (!s.on) { s.on = true; b.classList.add('fab-drag'); try { b.setPointerCapture(e.pointerId); } catch (er) { } }
+      put(b, { x: (s.l + dx) / innerWidth, y: (s.t + dy) / innerHeight, ic: b.classList.contains('fab-ic') });
+    });
+    const end = () => {
+      if (!s) return; if (s.on) {
+        skip = true; b.classList.remove('fab-drag'); const r = b.getBoundingClientRect(), L = r.left <= 8, R = r.right >= innerWidth - 8;
+        const p = { x: (R ? innerWidth : r.left) / innerWidth, y: r.top / innerHeight, ic: L || R }; moved[b.id] = p; LS.s(FK(b.id), JSON.stringify(p)); put(b, p); setTimeout(() => { skip = false; }, 60);
+      } s = null;
+    };
+    addEventListener('pointerup', end); addEventListener('pointercancel', end);
+    b.addEventListener('click', e => { if (skip) { skip = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  }
+
+  // ---------- ready projects wait for the user to press run ----------
+  let loading = 0;
+  const _ts = toggleSimulation; toggleSimulation = function () { if (loading && !state.running) return; const b = $('btnRunSim'); if (b) b.classList.remove('run-hint'); return _ts.apply(this, arguments); };
+  const fresh = name => { state.project = { id: '', name: name || 'مشروع بدون اسم', desc: '', author: '', created: 0 }; try { projBadge(); } catch (e) { } };
+  let base = '', ready = false, told = false;
+  const code = () => { const t = $('codeTextarea'); return t ? t.value : ''; };
+  const sig = () => state.components.map(c => [c.id, c.type, Math.round(c.x), Math.round(c.y), c.rot || 0].join()).join(';') + '|' + state.wires.map(w => w.from.compId + w.from.pinId + w.to.compId + w.to.pinId + (w.color || '')).join(';') + '|' + (state.activeCodeTab === 'cpp' ? code() : '') + (state.project.id && !state.running ? '|' + JSON.stringify(state.components.map(c => c.state)) : '');
+  let bt = 0; const rebase = ms => { ready = false; clearTimeout(bt); bt = setTimeout(() => { base = sig(); ready = true; }, ms); };
+  function flush() {
+    if (!ready || loading || !state.components.length || (typeof SET !== 'undefined' && SET.autosave === false)) return; const n = sig(); if (n === base) return;
+    const first = !state.project.id;
+    if (first) { const d = new Date(), z = x => String(x).padStart(2, '0'); state.project.name = !state.project.name || state.project.name === 'مشروع بدون اسم' ? 'مشروعي ' + d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()) : state.project.name + ' (نسختي)'; }
+    projSaveCurrent(true); base = sig();
+    if (first && !told) { told = true; try { sxToast('حُفظ مشروعك تلقائياً على هذا الجهاز — تجده في «المشاريع»'); } catch (e) { } }
+  }
+  const wrap = (o, nameOf) => function (k) {
+    if (!loading) { try { if (ready && state.project.id) flush(); } catch (e) { } fresh(nameOf(k)); }
+    loading++; let r; try { r = o.apply(this, arguments); if (state.running) toggleSimulation(); } finally { loading--; }
+    if (!loading) { rebase(900); const b = $('btnRunSim'); if (b && state.components.length) { b.classList.remove('run-hint'); void b.offsetWidth; b.classList.add('run-hint'); } }
+    return r;
+  };
+  loadExample = wrap(loadExample, i => EXAMPLES[i] && EXAMPLES[i].name);
+  loadPresetTemplate = wrap(loadPresetTemplate, k => { const o = [...(($('presetSelect') || {}).options || [])].find(x => x.value === k); return o ? o.textContent.trim() : ''; });
+  const _rp = restoreProject; restoreProject = function () { const r = _rp.apply(this, arguments); if (!ready) rebase(900); return r; };
+  addEventListener('load', () => { rebase(2500); setInterval(() => { try { flush(); } catch (e) { } }, 4000); });
+  ['pagehide', 'beforeunload'].forEach(n => addEventListener(n, () => { try { flush(); } catch (e) { } }));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) try { flush(); } catch (e) { } });
+
+  // pasting a whole message into the code box: keep line breaks as spaces (inputs glue the lines together)
+  document.addEventListener('paste', e => {
+    const i = e.target; if (!i || (i.id !== 'accCode' && i.id !== 'accUp')) return; const t = (e.clipboardData || {}).getData ? e.clipboardData.getData('text') : ''; if (!/[\r\n]/.test(t.trim())) return;
+    e.preventDefault(); i.value = t.replace(/\s+/g, ' ').trim(); i.dispatchEvent(new Event('input', { bubbles: true }));
+  }, true);
+
+  // one name box in the header: the user's own project name, clipped inside the box, full name as a tooltip
+  setInterval(() => { const b = $('pjPick'), t = b && b.querySelector('.tx'); if (t && state.project.id && state.project.name && t.textContent !== state.project.name) { t.textContent = state.project.name; const ic = b.querySelector('.ic'); if (ic) ic.textContent = '📁'; } if (t && b.title !== t.textContent) b.title = t.textContent; }, 800);
+
+  // ---------- code for the board-only projects ----------
+  const NOTE = '// هذه الدائرة تعمل وحدها بدون متحكم. الكود التالي لفحصها على الواقع بأردوينو UNO خارجي (وصّل الأرضي مشتركاً):\n';
+  const DIV = { 2: '10k + 10k', 3: '20k + 10k', 4: '30k + 10k' };
+  // [label, analog pin, divider ratio, min V, max V]
+  const meter = ch => NOTE + ch.map(c => `// ${c[1]} ← ${c[0]}${c[2] > 1 ? ' عبر مقسّم ' + DIV[c[2]] + ' (÷' + c[2] + ')' : ' مباشرة'}`).join('\n') + `
+
+float readV(int pin, float ratio) {
+  long s = 0;
+  for (int i = 0; i < 16; i++) s += analogRead(pin);
+  return s / 16.0 * 5.0 / 1023.0 * ratio;
+}
+
+void check(String name, float v, float lo, float hi) {
+  Serial.print(name);
+  Serial.print(" = ");
+  Serial.print(v, 2);
+  Serial.println(v >= lo && v <= hi ? " V  OK" : " V  CHECK!");
+}
+
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+${ch.map(c => `  check("${c[5]}", readV(${c[1]}, ${c[2]}.0), ${c[3].toFixed(2)}, ${c[4].toFixed(2)});`).join('\n')}
+  Serial.println("---");
+  delay(1000);
+}`;
+  const C = [
+    [/باور بانك 5V بشريحة IP5306/, meter([['خلية البطارية', 'A0', 1, 3, 4.25, 'Battery'], ['خرج USB-A', 'A1', 2, 4.75, 5.25, 'USB out']])],
+    [/شاحن ليثيوم USB-C مع حماية/, meter([['خلية البطارية', 'A0', 1, 2.9, 4.25, 'Battery'], ['مرابط الخرج', 'A1', 1, 2.9, 4.25, 'Output']])],
+    [/منظم 3\.3V من USB-C/, meter([['دخل USB', 'A0', 2, 4.5, 5.5, 'USB in'], ['خرج المنظم', 'A1', 1, 3.2, 3.4, 'Output 3V3']])],
+    [/بمؤقت NE555 \(SOIC-8\)|مؤقت 555 — وميض/, NOTE + `// D2 ← طرف الخرج OUT في NE555 : يقيس التردد ونسبة التشغيل
+
+const int SIG = 2;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(SIG, INPUT);
+}
+
+void loop() {
+  unsigned long h = pulseIn(SIG, HIGH, 5000000);
+  unsigned long l = pulseIn(SIG, LOW, 5000000);
+  if (h == 0 || l == 0) {
+    Serial.println("No pulses - check NE555 wiring");
+  } else {
+    Serial.print("Frequency = ");
+    Serial.print(1000000.0 / (h + l), 2);
+    Serial.print(" Hz, duty = ");
+    Serial.print(100.0 * h / (h + l), 0);
+    Serial.println(" %");
+  }
+  delay(500);
+}`],
+    [/أردوينو مصغّر \(ATmega328P/, `// برنامج اللوحة نفسها (ATmega328P): ارفعه من Arduino IDE عبر USB-C واختر Arduino Uno / Nano
+// أول مرة فقط: احرق Bootloader عبر أطراف ISP
+// PB5 = D13 ← ليد اللوحة. أرسل 1 أو 0 أو b من المراقب التسلسلي
+
+const int LED = 13;
+bool blinkMode = true;
+bool on = false;
+unsigned long last = 0;
+
+void setup() {
+  pinMode(LED, OUTPUT);
+  Serial.begin(9600);
+  Serial.println("Mini board ready: 1=on 0=off b=blink");
+}
+
+void loop() {
+  if (Serial.available() > 0) {
+    char c = Serial.read();
+    if (c == '1') { blinkMode = false; on = true; }
+    if (c == '0') { blinkMode = false; on = false; }
+    if (c == 'b') blinkMode = true;
+  }
+  if (blinkMode && millis() - last >= 500) {
+    last = millis();
+    on = !on;
+  }
+  digitalWrite(LED, on ? HIGH : LOW);
+}`],
+    [/ESP32 مصغّرة \(WROOM/, `// برنامج اللوحة نفسها (ESP32-WROOM-32E): اختر ESP32 Dev Module وارفعه عبر USB-C (الدخول لوضع البرمجة تلقائي)
+// يفحص اللوحة بعد اللحام: زر BOOT على GPIO0 ومسح شبكات WiFi
+#include <WiFi.h>
+
+const int BOOT_BTN = 0;
+unsigned long last = 0;
+
+void scan() {
+  int n = WiFi.scanNetworks();
+  Serial.print("Networks: ");
+  Serial.println(n);
+  for (int i = 0; i < n; i++) {
+    Serial.print(WiFi.SSID(i));
+    Serial.print("  ");
+    Serial.println(WiFi.RSSI(i));
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(BOOT_BTN, INPUT_PULLUP);
+  WiFi.mode(WIFI_STA);
+  Serial.println("ESP32 board OK - press BOOT to scan WiFi");
+}
+
+void loop() {
+  if (digitalRead(BOOT_BTN) == LOW) {
+    scan();
+    delay(500);
+  }
+  if (millis() - last >= 2000) {
+    last = millis();
+    Serial.print("Uptime s: ");
+    Serial.println(millis() / 1000);
+  }
+}`],
+    [/ليد بمقاومة تحديد التيار/, NOTE + `// A0 ← نقطة الوصل بين المقاومة والليد. التيار = (5 − V) / 330
+
+const float R = 330.0;
+
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  float v = analogRead(A0) * 5.0 / 1023.0;
+  float mA = (5.0 - v) / R * 1000.0;
+  Serial.print("LED = ");
+  Serial.print(v, 2);
+  Serial.print(" V, I = ");
+  Serial.print(mA, 1);
+  Serial.println(" mA");
+  delay(500);
+}`],
+    [/مقسّم جهد ومرشّح RC/, meter([['دخل الجاك', 'A0', 3, 4.5, 13, 'Vin'], ['الخرج (نصف الدخل)', 'A1', 3, 2.2, 6.5, 'Vout']])],
+    [/مفتاح موسفت AO3400/, NOTE + `// D9 ← بوابة AO3400 عبر مقاومة البوابة (بدل الزر): تشغيل تدريجي للمضخة بـ PWM
+
+const int GATE = 9;
+
+void setup() {
+  pinMode(GATE, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  for (int d = 0; d <= 255; d += 15) {
+    analogWrite(GATE, d);
+    delay(80);
+  }
+  Serial.println("Pump ON");
+  delay(3000);
+  analogWrite(GATE, 0);
+  Serial.println("Pump OFF");
+  delay(3000);
+}`],
+    [/حماية عكس القطبية/, meter([['قبل الموسفت (الجاك)', 'A0', 3, 4.5, 13, 'Vin'], ['بعد الموسفت (الخرج)', 'A1', 3, 4.4, 13, 'Vout']])],
+    [/ترانزستور NPN \(MMBT3904\)/, NOTE + `// D9 ← مقاومة القاعدة 4.7k (بدل الزر): نغمة إنذار متقطعة
+
+const int BASE = 9;
+
+void setup() {
+  pinMode(BASE, OUTPUT);
+}
+
+void loop() {
+  for (int i = 0; i < 3; i++) {
+    digitalWrite(BASE, HIGH);
+    delay(120);
+    digitalWrite(BASE, LOW);
+    delay(120);
+  }
+  delay(1000);
+}`],
+    [/رافع جهد MT3608/, meter([['خلية الليثيوم', 'A0', 1, 3, 4.25, 'Battery'], ['خرج 5V', 'A1', 2, 4.9, 5.3, 'Boost out']])],
+    [/\(ME6211\) من بطارية/, meter([['بطارية LiPo', 'A0', 1, 3.4, 4.25, 'Battery'], ['خرج المنظم', 'A1', 1, 3.2, 3.4, 'Output 3V3']])],
+    [/عازل ضوئي PC817/, NOTE + `// D2 ← خرج العازل (جهة 5V): منخفض عند وجود 12V. لا توصل أرضي جهة 12V بالأردوينو كي يبقى العزل
+
+const int IN_PIN = 2;
+int last = -1;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(IN_PIN, INPUT);
+}
+
+void loop() {
+  int s = digitalRead(IN_PIN);
+  if (s != last) {
+    last = s;
+    Serial.println(s == LOW ? "12V input: ON" : "12V input: OFF");
+  }
+  delay(20);
+}`],
+    [/مضخّم غير عاكس LM358/, NOTE + `// A0 ← دخل المضخّم (+IN) ، A1 ← خرج المضخّم. الربح المتوقع 11
+
+float readV(int pin) {
+  long s = 0;
+  for (int i = 0; i < 32; i++) s += analogRead(pin);
+  return s / 32.0 * 5.0 / 1023.0;
+}
+
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  float in = readV(A0);
+  float out = readV(A1);
+  Serial.print("Vin = ");
+  Serial.print(in, 3);
+  Serial.print("  Vout = ");
+  Serial.print(out, 3);
+  if (in > 0.02) {
+    Serial.print("  Gain = ");
+    Serial.print(out / in, 1);
+  }
+  Serial.println();
+  delay(500);
+}`],
+    [/مقارن LM393/, NOTE + `// A0 ← نقطة الثرمستور (+IN) ، A1 ← الجهد المرجعي (−IN) ، D2 ← خرج المقارن
+
+const int CMP = 2;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(CMP, INPUT);
+}
+
+void loop() {
+  float t = analogRead(A0) * 5.0 / 1023.0;
+  float r = analogRead(A1) * 5.0 / 1023.0;
+  Serial.print("NTC = ");
+  Serial.print(t, 2);
+  Serial.print(" V, Ref = ");
+  Serial.print(r, 2);
+  Serial.print(" V, Out = ");
+  Serial.println(digitalRead(CMP));
+  if (t > r) Serial.println("HOT!");
+  delay(500);
+}`],
+    [/منظم خافض MP1584/, meter([['دخل البطارية 12V', 'A0', 3, 10.5, 14.4, 'Vin'], ['خرج 5V', 'A1', 2, 4.8, 5.2, 'Vout']])],
+    [/حماية وموازنة بطارية 2S/, 2], [/لوحة موازنة 4S/, 4],
+    [/موديول جاهز بشاشة رقمية/, meter([['خليتا 18650', 'A0', 1, 3, 4.25, 'Battery'], ['خرج USB (حتى 12V مع الشحن السريع)', 'A1', 3, 4.75, 12.6, 'USB out']])]
+  ];
+  const cells = n => NOTE + Array.from({ length: n }, (_, i) => `// A${i} ← موجب الخلية ${i + 1}${i ? ' عبر مقسّم ' + DIV[i + 1] + ' (÷' + (i + 1) + ')' : ' مباشرة'}`).join('\n') + `
+
+const int N = ${n};
+int pins[${n}] = {${Array.from({ length: n }, (_, i) => 'A' + i).join(', ')}};
+
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  float prev = 0, lo = 9, hi = 0;
+  for (int i = 0; i < N; i++) {
+    float tap = analogRead(pins[i]) * 5.0 / 1023.0 * (i + 1);
+    float cell = tap - prev;
+    prev = tap;
+    if (cell < lo) lo = cell;
+    if (cell > hi) hi = cell;
+    Serial.print("Cell ");
+    Serial.print(i + 1);
+    Serial.print(" = ");
+    Serial.print(cell, 2);
+    if (cell >= 4.20) Serial.print("  balancing");
+    if (cell < 2.90) Serial.print("  LOW!");
+    Serial.println();
+  }
+  Serial.print("Difference = ");
+  Serial.println(hi - lo, 2);
+  delay(1000);
+}`;
+  const fill = () => EXAMPLES.forEach(e => {
+    const s = String(e.code || ''); if (!/void\s+setup\s*\(\s*\)\s*\{\s*\}\s*void\s+loop\s*\(\s*\)\s*\{\s*\}\s*$/.test(s)) return;
+    const c = C.find(x => x[0].test(e.name)); if (!c) return;
+    const info = s.slice(0, s.search(/void\s+setup/)).trim(); e.code = (/^\/\/ لوحة للتصميم والتصنيع/.test(info) ? '' : info + '\n') + (typeof c[1] === 'number' ? cells(c[1]) : c[1]);
+  });
+  fill(); addEventListener('load', () => setTimeout(fill, 1500));
 })();
 
         window.onload = function () {
