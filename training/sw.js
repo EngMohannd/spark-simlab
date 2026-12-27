@@ -1,5 +1,5 @@
-// b23c14d4a5 — cached copy first, refreshed in the background
-const C='simlab-tr-b23c14d4a5',F=['./','app.webmanifest','icon-192.png','icon-512.png'];
+// 99b4f11ea9 — cached copy first, refreshed in the background
+const C='simlab-tr-99b4f11ea9',F=['./','app.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('simlab-tr-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||!u.pathname.startsWith(new URL('./',location).pathname))return;e.respondWith(/\/ref\//.test(u.pathname)?caches.open('simlab-ref').then(c=>fetch(u.href).then(r=>{if(r.ok&&r.status===200)c.put(u.pathname,r.clone());return r}).catch(()=>c.match(u.pathname).then(r=>r||Response.error()))):caches.open(C).then(c=>c.match(e.request.mode==='navigate'?'./':e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request))))});
